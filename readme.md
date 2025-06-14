@@ -1,8 +1,9 @@
 # Spring PetClinic Sample Application 
 
-This project is copied from the original [Spring PetClinic](https://github.com/spring-projects/spring-petclinic) and customized to the way I like to build my spring boot projects.
+This project is copied from the original [Spring PetClinic](https://github.com/spring-projects/spring-petclinic) and 
+customized to the way I like to build my spring boot projects.
 
-The purpose of the project is to use this as a template for my new startup projects.
+This as a template for my new startup projects using Spring Boot.
 
 ## Layered architecture
 

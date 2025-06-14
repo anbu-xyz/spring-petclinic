@@ -15,6 +15,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
+import org.springframework.validation.MapBindingResult;
 import org.springframework.web.bind.WebDataBinder;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.InitBinder;
@@ -30,6 +31,7 @@ import uk.anbu.spring.sample.petclinic.service.internal.model.OwnerModel;
 import uk.anbu.spring.sample.petclinic.service.internal.entity.OwnerEntity;
 import uk.anbu.spring.sample.petclinic.ui.system.WelcomeController;
 
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -77,7 +79,10 @@ public class OwnerController {
 
 	@GetMapping("/owners/find")
 	public ResponseEntity<String> initFindForm() {
-		return WelcomeController.jteTemplate(templateEngine, "owners/findOwners", Map.of());
+		return WelcomeController.jteTemplate(templateEngine, "owners/findOwners",
+			// TODO: Not sure the following binding is correct. Just trying to get past the errors.
+			Map.of("owner", OwnerDto.builder().build(), "bindingResult", new MapBindingResult(new HashMap<>(), "owner"))
+		);
 	}
 
 	@GetMapping("/owners")

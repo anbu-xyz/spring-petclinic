@@ -2,11 +2,13 @@
 @import uk.anbu.spring.sample.petclinic.dto.PetDto
 @import uk.anbu.spring.sample.petclinic.dto.VisitDto
 @import java.util.List
+@import org.springframework.validation.BindingResult
 
 @param VisitDto visit
 @param PetDto pet
 @param OwnerDto owner
 @param List<VisitDto> visits
+@param BindingResult bindingResult
 
 <h2>
     @if(visit.isNew())
@@ -34,9 +36,27 @@
 </table>
 
 <form action="" method="post" class="form-horizontal">
+    @if(bindingResult != null && bindingResult.hasErrors())
+        <div class="alert alert-danger">
+            <strong>There were validation errors:</strong>
+            <ul>
+                @for(org.springframework.validation.ObjectError e : bindingResult.getAllErrors())
+                    <li>${e.getDefaultMessage()}</li>
+                @endfor
+            </ul>
+        </div>
+    @endif
+
     <div class="form-group has-feedback">
-        <input type="date" id="date" name="date" value="${visit.getVisitDate().format(java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd"))}" required />
+        <input type="date" id="visitDate" name="visitDate" value="${visit.getVisitDate() != null ? visit.getVisitDate().format(java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd")) : ""}" required />
+        @if(bindingResult != null && bindingResult.getFieldError("visitDate") != null)
+            <div class="text-danger">${bindingResult.getFieldError("visitDate").getDefaultMessage() != null ? bindingResult.getFieldError("visitDate").getDefaultMessage() : ""}</div>
+        @endif
+
         <input type="text" id="description" name="description" value="${visit.getDescription()}" required />
+        @if(bindingResult != null && bindingResult.getFieldError("description") != null)
+            <div class="text-danger">${bindingResult.getFieldError("description").getDefaultMessage() != null ? bindingResult.getFieldError("description").getDefaultMessage() : ""}</div>
+        @endif
     </div>
 
     <div class="form-group">

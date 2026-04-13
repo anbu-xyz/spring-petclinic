@@ -39,8 +39,8 @@
     </tr>
 </table>
 
-<a href="/${owner.getEid()}/edit" class="btn btn-primary">Edit Owner</a>
-<a href="/${owner.getEid()}/pets/new" class="btn btn-primary">Add New Pet</a>
+<a href="/owners/${owner.getEid()}/edit" class="btn btn-primary">Edit Owner</a>
+<a href="/owners/${owner.getEid()}/pets/new" class="btn btn-primary">Add New Pet</a>
 
 <br />
 <br />
@@ -75,8 +75,8 @@
                         </tr>
                     @endfor
                     <tr>
-                        <td><a href="/${owner.getEid()}/pets/${pet.getEid()}/edit">Edit Pet</a></td>
-                        <td><a href="/${owner.getEid()}/pets/${pet.getEid()}/visits/new">Add Visit</a></td>
+                        <td><a href="/owners/${owner.getEid()}/pets/${pet.getEid()}/edit">Edit Pet</a></td>
+                        <td><a href="/owners/${owner.getEid()}/pets/${pet.getEid()}/visits/new">Add Visit</a></td>
                     </tr>
                 </table>
             </td>

@@ -231,6 +231,22 @@ public class PetClinicServiceFacade {
 		return savedVet.getEid();
 	}
 
+	public Page<VetDto> findAllVetsPaginated(Pageable pageable) {
+		return petClinicContext.getBean(VetRepository.class)
+			.findAll(pageable)
+			.map(e -> VetDto.builder()
+				.eid(e.getEid())
+				.firstName(e.getFirstName())
+				.lastName(e.getLastName())
+				.email(e.getEmail())
+				.phone(e.getPhone())
+				.licenseNumber(e.getLicenseNumber())
+				.specialities(e.getSpecialties().stream()
+					.map(Vet.SpecialtyType::of)
+					.collect(Collectors.toSet()))
+				.build());
+	}
+
 	public Object findVetById(Integer vetId) {
 		Optional<VetEntity> entity = petClinicContext.getBean(VetRepository.class)
 			.findById(vetId);

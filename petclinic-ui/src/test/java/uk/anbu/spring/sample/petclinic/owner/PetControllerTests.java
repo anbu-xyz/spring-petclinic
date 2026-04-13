@@ -12,11 +12,13 @@ import org.springframework.context.annotation.ComponentScan;
 import org.springframework.context.annotation.FilterType;
 import org.springframework.test.context.aot.DisabledInAotMode;
 import org.springframework.test.web.servlet.MockMvc;
-import uk.anbu.spring.sample.petclinic.service.internal.entity.OwnerEntity;
-import uk.anbu.spring.sample.petclinic.service.internal.entity.PetEntity;
-import uk.anbu.spring.sample.petclinic.service.internal.repository.OwnerRepository;
+import uk.anbu.spring.sample.petclinic.dto.OwnerDto;
+import uk.anbu.spring.sample.petclinic.dto.PetDto;
+import uk.anbu.spring.sample.petclinic.service.PetClinicServiceFacade;
 import uk.anbu.spring.sample.petclinic.ui.system.controller.PetController;
 import uk.anbu.spring.sample.petclinic.ui.system.controller.PetTypeFormatter;
+
+import java.util.Optional;
 
 import static org.mockito.BDDMockito.given;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -45,15 +47,14 @@ class PetControllerTests {
     private MockMvc mockMvc;
 
     @MockBean
-    private OwnerRepository owners;
+    private PetClinicServiceFacade petClinicService;
 
     @BeforeEach
     void setup() {
-        OwnerEntity owner = new OwnerEntity();
-        PetEntity pet = new PetEntity();
-//        owner.addPet(pet);
-        pet.setEid(TEST_PET_ID);
-        given(this.owners.findById(TEST_OWNER_ID).get()).willReturn(owner);
+        OwnerDto owner = OwnerDto.builder().eid(TEST_OWNER_ID).build();
+        PetDto pet = PetDto.builder().eid(TEST_PET_ID).ownerId(TEST_OWNER_ID).build();
+        given(this.petClinicService.findOwnerById(TEST_OWNER_ID)).willReturn(Optional.of(owner));
+        given(this.petClinicService.findPetById(TEST_PET_ID)).willReturn(Optional.of(pet));
     }
 
     @Test

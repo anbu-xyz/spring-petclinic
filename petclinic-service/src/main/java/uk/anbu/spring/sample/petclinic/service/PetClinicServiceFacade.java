@@ -31,6 +31,13 @@ import java.util.stream.Collectors;
 public class PetClinicServiceFacade {
 	private final AnnotationConfigApplicationContext petClinicContext;
 
+	public static PetClinicServiceFacade create(DataSource dataSource, GlobalUtcClock clock) {
+		return new PetClinicServiceFacade(PetClinicServiceContext.Config.builder()
+			.dataSource(dataSource)
+			.clock(clock)
+			.build());
+	}
+
 	public PetClinicServiceFacade(PetClinicServiceContext.Config config) {
 		this.petClinicContext = new AnnotationConfigApplicationContext();
 
@@ -229,6 +236,23 @@ public class PetClinicServiceFacade {
 		var savedVet = petClinicContext.getBean(VetRepository.class)
 			.save(entity);
 		return savedVet.getEid();
+	}
+
+	public List<VetDto> findAllVets() {
+		return petClinicContext.getBean(VetRepository.class)
+			.findAll().stream()
+			.map(e -> VetDto.builder()
+				.eid(e.getEid())
+				.firstName(e.getFirstName())
+				.lastName(e.getLastName())
+				.email(e.getEmail())
+				.phone(e.getPhone())
+				.licenseNumber(e.getLicenseNumber())
+				.specialities(e.getSpecialties().stream()
+					.map(Vet.SpecialtyType::of)
+					.collect(Collectors.toSet()))
+				.build())
+			.toList();
 	}
 
 	public Page<VetDto> findAllVetsPaginated(Pageable pageable) {

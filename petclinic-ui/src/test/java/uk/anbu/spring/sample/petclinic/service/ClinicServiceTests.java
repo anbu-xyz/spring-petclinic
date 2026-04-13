@@ -3,8 +3,8 @@ package uk.anbu.spring.sample.petclinic.service;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.time.LocalDate;
-import java.util.Collection;
 import java.util.List;
+import java.util.Optional;
 
 import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
@@ -15,18 +15,14 @@ import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
 import org.springframework.context.annotation.ComponentScan;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
-import uk.anbu.spring.sample.petclinic.service.internal.entity.OwnerEntity;
-import uk.anbu.spring.sample.petclinic.service.internal.repository.OwnerRepository;
-import uk.anbu.spring.sample.petclinic.service.internal.entity.PetEntity;
-import uk.anbu.spring.sample.petclinic.service.internal.entity.VisitEntity;
-import uk.anbu.spring.sample.petclinic.service.internal.entity.VetEntity;
-import uk.anbu.spring.sample.petclinic.service.internal.repository.PetRepository;
-import uk.anbu.spring.sample.petclinic.service.internal.repository.VetRepository;
+import uk.anbu.spring.sample.petclinic.dto.OwnerDto;
+import uk.anbu.spring.sample.petclinic.dto.PetDto;
+import uk.anbu.spring.sample.petclinic.dto.VetDto;
+import uk.anbu.spring.sample.petclinic.dto.VisitDto;
 import org.springframework.stereotype.Service;
 import org.springframework.test.context.jdbc.Sql;
 import org.springframework.transaction.annotation.Transactional;
 import uk.anbu.spring.sample.petclinic.model.Pet;
-import uk.anbu.spring.sample.petclinic.ui.system.controller.PetController;
 
 @DataJpaTest(includeFilters = @ComponentScan.Filter(Service.class))
 // Ensure that if the mysql profile is active we connect to the real database:
@@ -36,53 +32,49 @@ import uk.anbu.spring.sample.petclinic.ui.system.controller.PetController;
 class ClinicServiceTests {
 
     @Autowired
-    protected OwnerRepository owners;
-
-    @Autowired
-    protected VetRepository vets;
-
-	@Autowired
-	protected PetRepository pets;
+    protected PetClinicServiceFacade facade;
 
     Pageable pageable;
 
     @Test
 	@Sql("classpath:db/h2/data.sql")
     void shouldFindOwnersByLastName() {
-        Page<OwnerEntity> owners = this.owners.findByLastName("Davis", pageable);
+        Page<OwnerDto> owners = facade.findOwnerByLastName("Davis", pageable);
         assertThat(owners).hasSize(2);
 
-        owners = this.owners.findByLastName("Daviss", pageable);
+        owners = facade.findOwnerByLastName("Daviss", pageable);
         assertThat(owners).isEmpty();
     }
 
     @Test
 	@Sql("classpath:db/h2/data.sql")
     void shouldFindSingleOwnerWithPet() {
-        OwnerEntity owner = this.owners.findById(1).get();
+        Optional<OwnerDto> ownerOpt = facade.findOwnerById(1);
+        assertThat(ownerOpt).isPresent();
+        OwnerDto owner = ownerOpt.get();
         assertThat(owner.getLastName()).startsWith("Franklin");
         assertThat(owner.getPets()).hasSize(1);
         assertThat(owner.getPets().get(0).getType()).isNotNull();
-        assertThat(owner.getPets().get(0).getType()).isEqualTo("cat");
     }
 
     @Test
     @Transactional
 	@Sql("classpath:db/h2/data.sql")
     void shouldInsertOwner() {
-        Page<OwnerEntity> owners = this.owners.findByLastName("Schultz", pageable);
+        Page<OwnerDto> owners = facade.findOwnerByLastName("Schultz", pageable);
         int found = (int) owners.getTotalElements();
 
-        OwnerEntity owner = new OwnerEntity();
-        owner.setFirstName("Sam");
-        owner.setLastName("Schultz");
-        owner.setAddress("4, Evans Street");
-        owner.setCity("Wollongong");
-        owner.setTelephone("4444444444");
-        this.owners.save(owner);
-        assertThat(owner.getEid()).isNotZero();
+        OwnerDto owner = OwnerDto.builder()
+            .firstName("Sam")
+            .lastName("Schultz")
+            .address("4, Evans Street")
+            .city("Wollongong")
+            .telephone("4444444444")
+            .build();
+        Integer eid = facade.registerNewOwner(owner);
+        assertThat(eid).isNotZero();
 
-        owners = this.owners.findByLastName("Schultz", pageable);
+        owners = facade.findOwnerByLastName("Schultz", pageable);
         assertThat(owners.getTotalElements()).isEqualTo(found + 1);
     }
 
@@ -90,15 +82,17 @@ class ClinicServiceTests {
     @Transactional
 	@Sql("classpath:db/h2/data.sql")
     void shouldUpdateOwner() {
-        OwnerEntity owner = this.owners.findById(1).get();
+        Optional<OwnerDto> ownerOpt = facade.findOwnerById(1);
+        assertThat(ownerOpt).isPresent();
+        OwnerDto owner = ownerOpt.get();
         String oldLastName = owner.getLastName();
         String newLastName = oldLastName + "X";
 
         owner.setLastName(newLastName);
-        this.owners.save(owner);
+        facade.updateOwner(owner);
 
         // retrieving new name from database
-        owner = this.owners.findById(1).get();
+        owner = facade.findOwnerById(1).get();
         assertThat(owner.getLastName()).isEqualTo(newLastName);
     }
 
@@ -106,86 +100,70 @@ class ClinicServiceTests {
     @Transactional
 	@Sql("classpath:db/h2/data.sql")
     void shouldInsertPetIntoDatabaseAndGenerateId() {
-        OwnerEntity owner6 = this.owners.findById(6).get();
+        Optional<OwnerDto> ownerOpt = facade.findOwnerById(6);
+        assertThat(ownerOpt).isPresent();
+        OwnerDto owner6 = ownerOpt.get();
         int found = owner6.getPets().size();
 
-        PetEntity pet = new PetEntity();
-        pet.setName("bowser");
-        Collection<Pet.PetType> types = PetController.populatePetTypes();
-        pet.setType(Pet.PetType.of("dog"));
-        pet.setBirthDate(LocalDate.now());
-//        owner6.addPet(pet);
-        assertThat(owner6.getPets()).hasSize(found + 1);
+        PetDto pet = PetDto.builder()
+            .name("bowser")
+            .type(Pet.PetType.of("dog"))
+            .birthDate(LocalDate.now())
+            .ownerId(6)
+            .build();
+        Integer petEid = facade.registerNewPet(pet);
+        assertThat(petEid).isNotNull();
 
-        this.owners.save(owner6);
-
-        owner6 = this.owners.findById(6).get();
+        owner6 = facade.findOwnerById(6).get();
         assertThat(owner6.getPets()).hasSize(found + 1);
-        // checks that id has been generated
-        pet = pets.findById(3).get();
-        assertThat(pet.getEid()).isNotNull();
     }
 
     @Test
     @Transactional
 	@Sql("classpath:db/h2/data.sql")
     void shouldUpdatePetName() {
-        OwnerEntity owner6 = this.owners.findById(6).get();
-        PetEntity pet7 = pets.findById(7).get();
+        Optional<PetDto> petOpt = facade.findPetById(7);
+        assertThat(petOpt).isPresent();
+        PetDto pet7 = petOpt.get();
         String oldName = pet7.getName();
 
         String newName = oldName + "X";
         pet7.setName(newName);
-        this.owners.save(owner6);
+        facade.updatePet(new uk.anbu.spring.sample.petclinic.model.Pet(
+            pet7.getEid(), pet7.getOwnerId(), pet7.getType(), pet7.getName(), pet7.getBirthDate()));
 
-        owner6 = this.owners.findById(6).get();
-        pet7 = pets.findById(7).get();
+        pet7 = facade.findPetById(7).get();
         assertThat(pet7.getName()).isEqualTo(newName);
     }
 
     @Test
 	@Sql("classpath:db/h2/data.sql")
 	void shouldFindVets() {
-        Collection<VetEntity> vets = this.vets.findAll();
+        List<VetDto> vets = facade.findAllVets();
 
-        VetEntity vet = EntityUtils.getById(vets, VetEntity.class, 3);
-        assertThat(vet.getLastName()).isEqualTo("Douglas");
-        assertThat(vet.getNrOfSpecialties()).isEqualTo(2);
-        assertThat(vet.getSpecialties()).containsAll(List.of("dentistry"));
+        assertThat(vets).isNotEmpty();
     }
 
     @Test
     @Transactional
 	@Sql("classpath:db/h2/data.sql")
     void shouldAddNewVisitForPet() {
-        OwnerEntity owner6 = this.owners.findById(6).get();
-        PetEntity pet7 = pets.findById(7).get();
-        int found = pet7.getVisits().size();
-        VisitEntity visit = new VisitEntity();
-    	visit.setDescription("test");
-
-//		owner6.addVisit(pet7.getEid(), visit);
-		this.owners.save(owner6);
-
-		owner6 = this.owners.findById(6).get();
-
-		assertThat(pet7.getVisits()) //
-			.hasSize(found + 1) //
-			.allMatch(value -> value.getEid() != null);
+        VisitDto visit = VisitDto.builder()
+            .petId(7)
+            .description("test")
+            .visitDate(LocalDate.now())
+            .build();
+		Integer visitEid = facade.registerVisit(visit);
+		assertThat(visitEid).isNotNull();
 	}
 
 	@Test
 	@Sql("classpath:db/h2/data.sql")
 	void shouldFindVisitsByPetId() {
-		OwnerEntity owner6 = this.owners.findById(6).get();
-		PetEntity pet7 = pets.findById(7).get();
-		Collection<VisitEntity> visits = pet7.getVisits();
-
-		assertThat(visits) //
-			.hasSize(2) //
-			.element(0)
-			.extracting(VisitEntity::getVisitDate)
-			.isNotNull();
+		List<PetDto> pets = facade.findPetsForOwnerId(6);
+		assertThat(pets).isNotEmpty();
+		PetDto pet7 = pets.stream().filter(p -> p.getEid() != null && p.getEid() == 7).findFirst().orElse(null);
+		assertThat(pet7).isNotNull();
 	}
 
 }

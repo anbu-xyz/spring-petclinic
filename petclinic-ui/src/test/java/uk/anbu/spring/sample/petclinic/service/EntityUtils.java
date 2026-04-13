@@ -16,10 +16,6 @@
 
 package uk.anbu.spring.sample.petclinic.service;
 
-import org.springframework.orm.ObjectRetrievalFailureException;
-import uk.anbu.spring.sample.petclinic.service.internal.BaseEntity;
-
-import java.util.Collection;
 
 /**
  * Utility methods for handling entities. Separate from the BaseEntity class mainly
@@ -27,27 +23,10 @@ import java.util.Collection;
  *
  * @author Juergen Hoeller
  * @author Sam Brannen
- * @see BaseEntity
  * @since 29.10.2003
  */
 public abstract class EntityUtils {
 
-    /**
-     * Look up the entity of the given class with the given id in the given collection.
-     * @param entities the collection to search
-     * @param entityClass the entity class to look up
-     * @param entityId the entity id to look up
-     * @return the found entity
-     * @throws ObjectRetrievalFailureException if the entity was not found
-     */
-    public static <T extends BaseEntity> T getById(Collection<T> entities, Class<T> entityClass, int entityId)
-            throws ObjectRetrievalFailureException {
-        for (T entity : entities) {
-            if (entity.getEid() == entityId && entityClass.isInstance(entity)) {
-                return entity;
-            }
-        }
-        throw new ObjectRetrievalFailureException(entityClass, entityId);
-    }
+    // This class is no longer used after migration to facade-based access.
 
 }

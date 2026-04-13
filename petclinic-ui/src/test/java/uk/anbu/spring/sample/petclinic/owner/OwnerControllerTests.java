@@ -17,7 +17,6 @@
 package uk.anbu.spring.sample.petclinic.owner;
 
 import org.assertj.core.util.Lists;
-import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
@@ -31,14 +30,15 @@ import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
 import org.springframework.test.context.aot.DisabledInAotMode;
 import org.springframework.test.web.servlet.MockMvc;
-import uk.anbu.spring.sample.petclinic.service.internal.entity.OwnerEntity;
-import uk.anbu.spring.sample.petclinic.service.internal.entity.PetEntity;
-import uk.anbu.spring.sample.petclinic.service.internal.entity.VisitEntity;
-import uk.anbu.spring.sample.petclinic.service.internal.repository.OwnerRepository;
+import uk.anbu.spring.sample.petclinic.dto.OwnerDto;
+import uk.anbu.spring.sample.petclinic.dto.PetDto;
+import uk.anbu.spring.sample.petclinic.service.PetClinicServiceFacade;
 import uk.anbu.spring.sample.petclinic.model.Pet;
 import uk.anbu.spring.sample.petclinic.ui.system.controller.OwnerController;
 
 import java.time.LocalDate;
+import java.util.List;
+import java.util.Optional;
 
 import static org.hamcrest.Matchers.empty;
 import static org.hamcrest.Matchers.greaterThan;
@@ -74,41 +74,37 @@ class OwnerControllerTests {
     private MockMvc mockMvc;
 
     @MockBean
-    private OwnerRepository owners;
+    private PetClinicServiceFacade petClinicService;
 
-    private OwnerEntity george() {
-        OwnerEntity george = new OwnerEntity();
-        george.setEid(TEST_OWNER_ID);
-        george.setFirstName("George");
-        george.setLastName("Franklin");
-        george.setAddress("110 W. Liberty St.");
-        george.setCity("Madison");
-        george.setTelephone("6085551023");
-        PetEntity max = new PetEntity();
-        max.setType(Pet.PetType.of("dog"));
-        max.setName("Max");
-        max.setBirthDate(LocalDate.now());
-//        george.addPet(max);
-        max.setEid(1);
-        return george;
+    private OwnerDto george() {
+        PetDto max = PetDto.builder()
+            .type(Pet.PetType.of("dog"))
+            .name("Max")
+            .birthDate(LocalDate.now())
+            .eid(1)
+            .build();
+        return OwnerDto.builder()
+            .eid(TEST_OWNER_ID)
+            .firstName("George")
+            .lastName("Franklin")
+            .address("110 W. Liberty St.")
+            .city("Madison")
+            .telephone("6085551023")
+            .pets(List.of(max))
+            .build();
     }
 
     @BeforeEach
     void setup() {
 
-        OwnerEntity george = george();
-        given(this.owners.findByLastName(eq("Franklin"), any(Pageable.class)))
+        OwnerDto george = george();
+        given(this.petClinicService.findOwnerByLastName(eq("Franklin"), any(Pageable.class)))
             .willReturn(new PageImpl<>(Lists.newArrayList(george)));
 
-        given(this.owners.findAll(any(Pageable.class))).willReturn(new PageImpl<>(Lists.newArrayList(george)));
+        given(this.petClinicService.findOwnerByLastName(eq(""), any(Pageable.class)))
+            .willReturn(new PageImpl<>(Lists.newArrayList(george)));
 
-        given(this.owners.findById(TEST_OWNER_ID).get()).willReturn(george);
-        VisitEntity visit = new VisitEntity();
-        visit.setVisitDate(LocalDate.now());
-
-        // george.getPet("Max").getVisits().add(visit); // TODO: fix this
-        Assertions.assertTrue(false);
-
+        given(this.petClinicService.findOwnerById(TEST_OWNER_ID)).willReturn(Optional.of(george));
     }
 
     @Test
@@ -154,15 +150,15 @@ class OwnerControllerTests {
 
     @Test
     void testProcessFindFormSuccess() throws Exception {
-        Page<OwnerEntity> tasks = new PageImpl<>(Lists.newArrayList(george(), new OwnerEntity()));
-        Mockito.when(this.owners.findByLastName(anyString(), any(Pageable.class))).thenReturn(tasks);
+        Page<OwnerDto> tasks = new PageImpl<>(Lists.newArrayList(george(), OwnerDto.builder().build()));
+        Mockito.when(this.petClinicService.findOwnerByLastName(anyString(), any(Pageable.class))).thenReturn(tasks);
         mockMvc.perform(get("/owners?page=1")).andExpect(status().isOk()).andExpect(view().name("owners/ownersList"));
     }
 
     @Test
     void testProcessFindFormByLastName() throws Exception {
-        Page<OwnerEntity> tasks = new PageImpl<>(Lists.newArrayList(george()));
-        Mockito.when(this.owners.findByLastName(eq("Franklin"), any(Pageable.class))).thenReturn(tasks);
+        Page<OwnerDto> tasks = new PageImpl<>(Lists.newArrayList(george()));
+        Mockito.when(this.petClinicService.findOwnerByLastName(eq("Franklin"), any(Pageable.class))).thenReturn(tasks);
         mockMvc.perform(get("/owners?page=1").param("lastName", "Franklin"))
             .andExpect(status().is3xxRedirection())
             .andExpect(view().name("redirect:/owners/" + TEST_OWNER_ID));
@@ -170,8 +166,8 @@ class OwnerControllerTests {
 
     @Test
     void testProcessFindFormNoOwnersFound() throws Exception {
-        Page<OwnerEntity> tasks = new PageImpl<>(Lists.newArrayList());
-        Mockito.when(this.owners.findByLastName(eq("Unknown Surname"), any(Pageable.class))).thenReturn(tasks);
+        Page<OwnerDto> tasks = new PageImpl<>(Lists.newArrayList());
+        Mockito.when(this.petClinicService.findOwnerByLastName(eq("Unknown Surname"), any(Pageable.class))).thenReturn(tasks);
         mockMvc.perform(get("/owners?page=1").param("lastName", "Unknown Surname"))
             .andExpect(status().isOk())
             .andExpect(model().attributeHasFieldErrors("owner", "lastName"))

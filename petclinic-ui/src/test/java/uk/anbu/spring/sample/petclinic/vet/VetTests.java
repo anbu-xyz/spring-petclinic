@@ -17,7 +17,7 @@ package uk.anbu.spring.sample.petclinic.vet;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.util.SerializationUtils;
-import uk.anbu.spring.sample.petclinic.service.internal.entity.VetEntity;
+import uk.anbu.spring.sample.petclinic.dto.VetDto;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -28,12 +28,13 @@ class VetTests {
 
     @Test
     void testSerialization() {
-        VetEntity vet = new VetEntity();
-        vet.setFirstName("Zaphod");
-        vet.setLastName("Beeblebrox");
-        vet.setEid(123);
+        VetDto vet = VetDto.builder()
+            .firstName("Zaphod")
+            .lastName("Beeblebrox")
+            .eid(123)
+            .build();
         @SuppressWarnings("deprecation")
-        VetEntity other = (VetEntity) SerializationUtils.deserialize(SerializationUtils.serialize(vet));
+        VetDto other = (VetDto) SerializationUtils.deserialize(SerializationUtils.serialize(vet));
         assertThat(other.getFirstName()).isEqualTo(vet.getFirstName());
         assertThat(other.getLastName()).isEqualTo(vet.getLastName());
         assertThat(other.getEid()).isEqualTo(vet.getEid());

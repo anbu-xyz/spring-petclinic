@@ -31,7 +31,6 @@ import org.springframework.web.servlet.ModelAndView;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import uk.anbu.spring.sample.petclinic.dto.OwnerDto;
 import uk.anbu.spring.sample.petclinic.service.PetClinicServiceFacade;
-import uk.anbu.spring.sample.petclinic.service.internal.model.OwnerModel;
 import uk.anbu.spring.sample.petclinic.ui.system.WelcomeController;
 
 import java.util.HashMap;
@@ -48,7 +47,6 @@ public class OwnerController {
 	// conflicting requests like /owners/createOrUpdateOwnerForm.jte being routed to /owners/{ownerId}
 	private static final String VIEWS_OWNER_CREATE_OR_UPDATE_FORM = "owners/createOrUpdateOwnerForm";
 
-	private final OwnerModel owners;
 
 	private final PetClinicServiceFacade petClinicService;
 
@@ -65,7 +63,7 @@ public class OwnerController {
 			return OwnerDto.builder().build();
 		}
 
-		return this.owners.findOwnerById(ownerId).orElse(OwnerDto.builder().build());
+		return this.petClinicService.findOwnerById(ownerId).orElse(OwnerDto.builder().build());
 	}
 
 	@GetMapping("/owners/new")
@@ -193,7 +191,7 @@ public class OwnerController {
 
 	@GetMapping("/owners/{ownerId:[0-9]+}/edit")
 	public String initUpdateOwnerForm(@PathVariable("ownerId") int ownerId, Model model) {
-		OwnerDto owner = this.owners.findOwnerById(ownerId).orElseThrow(() -> new IllegalArgumentException("Owner ID not found: " + ownerId));
+		OwnerDto owner = this.petClinicService.findOwnerById(ownerId).orElseThrow(() -> new IllegalArgumentException("Owner ID not found: " + ownerId));
 		model.addAttribute("isNew", false);
 		model.addAttribute(owner);
 		return VIEWS_OWNER_CREATE_OR_UPDATE_FORM;

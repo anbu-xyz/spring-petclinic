@@ -31,9 +31,9 @@ import org.springframework.test.context.aot.DisabledInAotMode;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
-import uk.anbu.spring.sample.petclinic.service.internal.entity.VetEntity;
+import uk.anbu.spring.sample.petclinic.dto.VetDto;
 import uk.anbu.spring.sample.petclinic.ui.system.controller.VetController;
-import uk.anbu.spring.sample.petclinic.service.internal.repository.VetRepository;
+import uk.anbu.spring.sample.petclinic.service.PetClinicServiceFacade;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.BDDMockito.given;
@@ -54,30 +54,29 @@ class VetControllerTests {
     private MockMvc mockMvc;
 
     @MockBean
-    private VetRepository vets;
+    private PetClinicServiceFacade facade;
 
-    private VetEntity james() {
-        VetEntity james = new VetEntity();
-        james.setFirstName("James");
-        james.setLastName("Carter");
-        james.setEid(1);
-        return james;
+    private VetDto james() {
+        return VetDto.builder()
+            .firstName("James")
+            .lastName("Carter")
+            .eid(1)
+            .build();
     }
 
-    private VetEntity helen() {
-        VetEntity helen = new VetEntity();
-        helen.setFirstName("Helen");
-        helen.setLastName("Leary");
-        helen.setEid(2);
-        helen.addSpecialty("radiology");
-        return helen;
+    private VetDto helen() {
+        return VetDto.builder()
+            .firstName("Helen")
+            .lastName("Leary")
+            .eid(2)
+            .build();
     }
 
     @BeforeEach
     void setup() {
-        given(this.vets.findAll()).willReturn(Lists.newArrayList(james(), helen()));
-        given(this.vets.findAll(any(Pageable.class)))
-            .willReturn(new PageImpl<VetEntity>(Lists.newArrayList(james(), helen())));
+        given(this.facade.findAllVets()).willReturn(Lists.newArrayList(james(), helen()));
+        given(this.facade.findAllVetsPaginated(any(Pageable.class)))
+            .willReturn(new PageImpl<>(Lists.newArrayList(james(), helen())));
 
     }
 

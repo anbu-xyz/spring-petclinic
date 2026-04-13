@@ -29,7 +29,7 @@ import org.springframework.boot.web.client.RestTemplateBuilder;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.RequestEntity;
 import org.springframework.http.ResponseEntity;
-import uk.anbu.spring.sample.petclinic.service.internal.repository.VetRepository;
+import uk.anbu.spring.sample.petclinic.service.PetClinicServiceFacade;
 import org.springframework.test.context.jdbc.Sql;
 import org.springframework.web.client.RestTemplate;
 import uk.anbu.spring.sample.petclinic.ui.PetClinicApplication;
@@ -42,15 +42,15 @@ public class PetClinicIntegrationTests {
     int port;
 
     @Autowired
-    private VetRepository vets;
+    private PetClinicServiceFacade petClinicService;
 
     @Autowired
     private RestTemplateBuilder builder;
 
     @Test
     void testFindAll() throws Exception {
-        vets.findAll();
-        vets.findAll(); // served from cache
+        petClinicService.findAllVets();
+        petClinicService.findAllVets(); // served from cache
     }
 
     @Test

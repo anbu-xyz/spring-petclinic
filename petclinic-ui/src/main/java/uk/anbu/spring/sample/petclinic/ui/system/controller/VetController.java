@@ -2,6 +2,7 @@ package uk.anbu.spring.sample.petclinic.ui.system.controller;
 
 import java.util.Arrays;
 import java.util.List;
+import java.util.Map;
 
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -20,15 +21,12 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import uk.anbu.spring.sample.petclinic.dto.VetDto;
 import uk.anbu.spring.sample.petclinic.model.Vet;
 import uk.anbu.spring.sample.petclinic.service.PetClinicServiceFacade;
-import uk.anbu.spring.sample.petclinic.service.internal.entity.Vets;
-import uk.anbu.spring.sample.petclinic.service.internal.repository.VetRepository;
 
 @Controller
 @RequiredArgsConstructor
 @Slf4j
 public class VetController {
 
-    private final VetRepository vetRepository;
 
 	private final PetClinicServiceFacade facade;
 
@@ -98,12 +96,11 @@ public class VetController {
     }
 
     @GetMapping({ "/vets" })
-    public @ResponseBody Vets showResourcesVetList() {
-        // Here we are returning an object of type 'Vets' rather than a collection of Vet
-        // objects so it is simpler for JSon/Object mapping
-    	Vets vets = new Vets();
-		vets.getVetList().addAll(this.vetRepository.findAll());
-		return vets;
+    public @ResponseBody Map<String, List<VetDto>> showResourcesVetList() {
+        // Here we are returning a map with a "vetList" key rather than a collection of Vet
+        // objects so it is simpler for JSON/Object mapping
+		List<VetDto> allVets = facade.findAllVets();
+		return Map.of("vetList", allVets);
 	}
 
 }

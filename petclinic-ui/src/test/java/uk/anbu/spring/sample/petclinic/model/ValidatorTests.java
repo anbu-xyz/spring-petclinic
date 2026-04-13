@@ -18,8 +18,6 @@ package uk.anbu.spring.sample.petclinic.model;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import java.time.LocalDate;
-import java.time.LocalTime;
 import java.util.Locale;
 import java.util.Set;
 
@@ -29,8 +27,7 @@ import org.springframework.validation.beanvalidation.LocalValidatorFactoryBean;
 
 import jakarta.validation.ConstraintViolation;
 import jakarta.validation.Validator;
-import uk.anbu.spring.sample.petclinic.service.internal.entity.OwnerEntity;
-import uk.anbu.spring.sample.petclinic.lib.ResettableGlobalUtcClock;
+import uk.anbu.spring.sample.petclinic.dto.OwnerDto;
 
 /**
  * @author Michael Isvy Simple test to make sure that Bean Validation is working (useful
@@ -46,24 +43,20 @@ class ValidatorTests {
 
     @Test
     void shouldNotValidateWhenFirstNameEmpty() {
-		var clock = new ResettableGlobalUtcClock(
-			LocalDate.of(2020, 3, 4),
-			LocalTime.of(10, 10));
-
         LocaleContextHolder.setLocale(Locale.ENGLISH);
-        var owner = new OwnerEntity();
-		owner.setFirstName("");
-		owner.setLastName("smith");
-		owner.setCity("Angel City");
-		owner.setAddress("20, Honey Blvd");
-		owner.setTelephone("1234567890");
-		owner.setUpdateTimestampUtc(clock.sqlTimestamp());
+        var owner = OwnerDto.builder()
+			.firstName("")
+			.lastName("smith")
+			.city("Angel City")
+			.address("20, Honey Blvd")
+			.telephone("1234567890")
+			.build();
 
         Validator validator = createValidator();
-        Set<ConstraintViolation<OwnerEntity>> constraintViolations = validator.validate(owner);
+        Set<ConstraintViolation<OwnerDto>> constraintViolations = validator.validate(owner);
 
         assertThat(constraintViolations).hasSize(1);
-        ConstraintViolation<OwnerEntity> violation = constraintViolations.iterator().next();
+        ConstraintViolation<OwnerDto> violation = constraintViolations.iterator().next();
         assertThat(violation.getPropertyPath()).hasToString("firstName");
         assertThat(violation.getMessage()).isEqualTo("must not be blank");
     }

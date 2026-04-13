@@ -23,6 +23,7 @@
     <spock-core.version>2.4-M1-groovy-4.0</spock-core.version>
     <groovy-all.version>4.0.16</groovy-all.version>
     <gmavenplus-plugin.version>3.0.2</gmavenplus-plugin.version>
+    <cucumber.version>7.20.1</cucumber.version>
   </properties>
 
   <dependencies>
@@ -81,6 +82,23 @@
       <groupId>org.spockframework</groupId>
       <artifactId>spock-core</artifactId>
       <version>${spock-core.version}</version>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <groupId>io.cucumber</groupId>
+      <artifactId>cucumber-java</artifactId>
+      <version>${cucumber.version}</version>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <groupId>io.cucumber</groupId>
+      <artifactId>cucumber-junit-platform-engine</artifactId>
+      <version>${cucumber.version}</version>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <groupId>org.junit.platform</groupId>
+      <artifactId>junit-platform-suite</artifactId>
       <scope>test</scope>
     </dependency>
     <dependency>
@@ -149,6 +167,7 @@
             <include>**/*Spec.class</include>
             <include>**/*Specification.class</include>
             <include>**/*Test.java</include>
+            <include>**/*CucumberTest.java</include>
           </includes>
         </configuration>
       </plugin>

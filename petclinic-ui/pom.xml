@@ -25,6 +25,8 @@
     <!-- Web dependencies -->
     <webjars-bootstrap.version>5.3.3</webjars-bootstrap.version>
     <webjars-font-awesome.version>4.7.0</webjars-font-awesome.version>
+    <dart-sass-maven-plugin.version>1.5.0</dart-sass-maven-plugin.version>
+    <dart-sass.version>1.83.0</dart-sass.version>
 
     <jacoco.version>0.8.12</jacoco.version>
     <libsass.version>0.2.29</libsass.version>
@@ -181,6 +183,54 @@
 
   <build>
     <plugins>
+      <!-- petclinic.css is compiled from src/main/scss, which imports Bootstrap from its webjar -->
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-dependency-plugin</artifactId>
+        <executions>
+          <execution>
+            <id>unpack-bootstrap-scss</id>
+            <phase>generate-resources</phase>
+            <goals>
+              <goal>unpack</goal>
+            </goals>
+            <configuration>
+              <artifactItems>
+                <artifactItem>
+                  <groupId>org.webjars.npm</groupId>
+                  <artifactId>bootstrap</artifactId>
+                  <version>${webjars-bootstrap.version}</version>
+                </artifactItem>
+              </artifactItems>
+              <outputDirectory>${project.build.directory}/webjars</outputDirectory>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
+      <plugin>
+        <groupId>io.github.cleydyr</groupId>
+        <artifactId>dart-sass-maven-plugin</artifactId>
+        <version>${dart-sass-maven-plugin.version}</version>
+        <executions>
+          <execution>
+            <id>compile-css</id>
+            <phase>process-resources</phase>
+            <goals>
+              <goal>compile-sass</goal>
+            </goals>
+            <configuration>
+              <version>${dart-sass.version}</version>
+              <inputFolder>${project.basedir}/src/main/scss</inputFolder>
+              <outputFolder>${project.build.outputDirectory}/static/resources/css</outputFolder>
+              <loadPaths>
+                <loadPath>${project.build.directory}/webjars/META-INF/resources/webjars/bootstrap/${webjars-bootstrap.version}/scss</loadPath>
+              </loadPaths>
+              <noSourceMap>true</noSourceMap>
+              <quietDeps>true</quietDeps>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
       <plugin>
         <groupId>org.apache.maven.plugins</groupId>
         <artifactId>maven-checkstyle-plugin</artifactId>
@@ -340,38 +390,6 @@
   </pluginRepositories>
 
   <profiles>
-    <profile>
-      <id>css</id>
-      <build>
-        <plugins>
-          <plugin>
-            <groupId>org.apache.maven.plugins</groupId>
-            <artifactId>maven-dependency-plugin</artifactId>
-            <executions>
-              <execution>
-                <id>unpack</id>
-                <?m2e execute onConfiguration,onIncremental?>
-                <phase>generate-resources</phase>
-                <goals>
-                  <goal>unpack</goal>
-                </goals>
-                <configuration>
-                  <artifactItems>
-                    <artifactItem>
-                      <groupId>org.webjars.npm</groupId>
-                      <artifactId>bootstrap</artifactId>
-                      <version>${webjars-bootstrap.version}</version>
-                    </artifactItem>
-                  </artifactItems>
-                  <outputDirectory>${project.build.directory}/webjars</outputDirectory>
-                </configuration>
-              </execution>
-            </executions>
-          </plugin>
-
-        </plugins>
-      </build>
-    </profile>
     <profile>
       <id>m2e</id>
       <activation>

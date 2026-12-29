@@ -49,6 +49,11 @@ mvn -pl petclinic-ui spring-boot:run -Dspring-boot.run.profiles=demo
 
 Data is added only when the database has no owners or vets.
 
+## Stylesheet
+
+`petclinic.css` is not committed. The build compiles it from `petclinic-ui/src/main/scss/`, which imports Bootstrap from its webjar.
+The first build downloads the Dart Sass compiler from GitHub and caches it. After editing SCSS, run `mvn -pl petclinic-ui process-resources`.
+
 ## License
 
 The Spring PetClinic sample application is released under version 2.0 of the [Apache License](https://www.apache.org/licenses/LICENSE-2.0).

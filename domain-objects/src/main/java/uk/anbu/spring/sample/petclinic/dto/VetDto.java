@@ -1,6 +1,7 @@
 package uk.anbu.spring.sample.petclinic.dto;
 
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
 import lombok.AllArgsConstructor;
@@ -9,28 +10,34 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 import uk.anbu.spring.sample.petclinic.model.Vet;
 
+import java.io.Serializable;
 import java.util.Set;
 
 @Builder
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
-public class VetDto {
+public class VetDto implements Serializable {
 	Integer eid;
 
-	@NotNull
+	@NotBlank
+	@Size(max = 30)
 	String firstName;
 
 	@NotBlank
+	@Size(max = 30)
 	String lastName;
 
 	@NotBlank
+	@Size(max = 30)
 	String licenseNumber;
 
 	@NotBlank
+	@Size(max = 100)
 	String email;
 
 	@NotBlank
+	@Size(max = 20)
 	String phone;
 
 	@NotNull

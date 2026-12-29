@@ -12,12 +12,15 @@ import uk.anbu.spring.sample.petclinic.dto.PetDto;
 import uk.anbu.spring.sample.petclinic.dto.VisitDto;
 import uk.anbu.spring.sample.petclinic.model.Pet;
 import uk.anbu.spring.sample.petclinic.service.internal.entity.OwnerEntity;
+import uk.anbu.spring.sample.petclinic.service.internal.entity.PetEntity;
+import uk.anbu.spring.sample.petclinic.service.internal.entity.VisitEntity;
 import uk.anbu.spring.sample.petclinic.service.internal.repository.OwnerRepository;
 import uk.anbu.spring.sample.petclinic.lib.GlobalUtcClock;
 import uk.anbu.spring.sample.petclinic.model.Owner;
 import uk.anbu.spring.sample.petclinic.service.internal.repository.PetRepository;
 import uk.anbu.spring.sample.petclinic.service.internal.repository.VisitRepository;
 
+import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
 
@@ -54,9 +57,10 @@ public class OwnerModel {
 	public Page<OwnerDto> findOwnerByLastName(String lastname, Pageable pageable) {
 		var result = ownerRepository.findByLastName(lastname, pageable);
 		var dtoList = result.getContent().stream()
+			.peek(owner -> owner.setPets(petRepository.findByOwnerId(owner.getEid())))
 			.map(OwnerModel::toDto)
 			.toList();
-		return new PageImpl<>(dtoList, pageable, result.getTotalPages());
+		return new PageImpl<>(dtoList, pageable, result.getTotalElements());
 	}
 
 	private static OwnerDto toDto(OwnerEntity x) {
@@ -68,13 +72,16 @@ public class OwnerModel {
 			.eid(x.getEid())
 			.city(x.getCity())
 			.pets(x.getPets().stream()
+				.sorted(Comparator.comparing(PetEntity::getName, String.CASE_INSENSITIVE_ORDER))
 				.map(p -> PetDto.builder()
 					.name(p.getName())
 					.eid(p.getEid())
 					.birthDate(p.getBirthDate())
 					.ownerId(p.getOwnerId())
 					.type(Pet.PetType.of(p.getType()))
-					.visits(p.getVisits().stream().map(v -> VisitDto.builder()
+					.visits(p.getVisits().stream()
+						.sorted(Comparator.comparing(VisitEntity::getVisitDate))
+						.map(v -> VisitDto.builder()
 						.petId(v.getPetId())
 						.vetId(v.getVetId())
 						.description(v.getDescription())

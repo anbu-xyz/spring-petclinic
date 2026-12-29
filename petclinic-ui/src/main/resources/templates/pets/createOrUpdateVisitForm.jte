@@ -1,85 +1,62 @@
 @import uk.anbu.spring.sample.petclinic.dto.OwnerDto
 @import uk.anbu.spring.sample.petclinic.dto.PetDto
 @import uk.anbu.spring.sample.petclinic.dto.VisitDto
-@import java.util.List
+@import uk.anbu.spring.sample.petclinic.ui.Messages
 @import org.springframework.validation.BindingResult
+@import java.time.LocalDate
+@import java.util.Locale
 
 @param VisitDto visit
 @param PetDto pet
 @param OwnerDto owner
-@param List<VisitDto> visits
-@param BindingResult bindingResult
+@param LocalDate minVisitDate
+@param BindingResult bindingResult = null
 
-<h2>
-    @if(visit.isNew())
-        New
-    @endif
-    Visit
-</h2>
+@template.fragments.layout(activeMenu = "owners", content = @`
+    <h2>${Messages.get("new")} Visit</h2>
 
-<b>Pet</b>
-<table class="table table-striped">
-    <thead>
-    <tr>
-        <th>Name</th>
-        <th>Birth Date</th>
-        <th>Type</th>
-        <th>Owner</th>
-    </tr>
-    </thead>
-    <tr>
-        <td>${pet.getName()}</td>
-        <td>${pet.getBirthDate().format(java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd"))}</td>
-        <td>${pet.getType().toString()}</td>
-        <td>${owner.getFirstName() + " " + owner.getLastName()}</td>
-    </tr>
-</table>
+    <b>${Messages.get("pet")}</b>
+    <table class="table table-striped">
+        <thead>
+        <tr>
+            <th>${Messages.get("name")}</th>
+            <th>${Messages.get("birthDate")}</th>
+            <th>${Messages.get("type")}</th>
+            <th>${Messages.get("owner")}</th>
+        </tr>
+        </thead>
+        <tr>
+            <td>${pet.getName()}</td>
+            <td>${pet.getBirthDate().toString()}</td>
+            <td>${pet.getType().code().toLowerCase(Locale.ROOT)}</td>
+            <td>${owner.getFirstName() + " " + owner.getLastName()}</td>
+        </tr>
+    </table>
 
-<form action="" method="post" class="form-horizontal">
-    @if(bindingResult != null && bindingResult.hasErrors())
-        <div class="alert alert-danger">
-            <strong>There were validation errors:</strong>
-            <ul>
-                @for(org.springframework.validation.ObjectError e : bindingResult.getAllErrors())
-                    <li>${e.getDefaultMessage()}</li>
-                @endfor
-            </ul>
+    <form class="form-horizontal" method="post">
+        <div class="form-group has-feedback">
+            @template.fragments.inputField(label = Messages.get("date"), name = "visitDate", type = "date", value = visit.getVisitDate() == null ? null : visit.getVisitDate().toString(), bindingResult = bindingResult, min = minVisitDate.toString())
+            @template.fragments.inputField(label = Messages.get("description"), name = "description", type = "text", value = visit.getDescription(), bindingResult = bindingResult)
         </div>
-    @endif
-
-    <div class="form-group has-feedback">
-        <input type="date" id="visitDate" name="visitDate" value="${visit.getVisitDate() != null ? visit.getVisitDate().format(java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd")) : ""}" required />
-        @if(bindingResult != null && bindingResult.getFieldError("visitDate") != null)
-            <div class="text-danger">${bindingResult.getFieldError("visitDate").getDefaultMessage() != null ? bindingResult.getFieldError("visitDate").getDefaultMessage() : ""}</div>
-        @endif
-
-        <input type="text" id="description" name="description" value="${visit.getDescription()}" required />
-        @if(bindingResult != null && bindingResult.getFieldError("description") != null)
-            <div class="text-danger">${bindingResult.getFieldError("description").getDefaultMessage() != null ? bindingResult.getFieldError("description").getDefaultMessage() : ""}</div>
-        @endif
-    </div>
-
-    <div class="form-group">
-        <div class="col-sm-offset-2 col-sm-10">
-            <input type="hidden" name="petId" value="${pet.getEid()}" />
-            <button class="btn btn-primary" type="submit">Add Visit</button>
+        <div class="form-group">
+            <div class="col-sm-offset-2 col-sm-10">
+                <button class="btn btn-primary" type="submit">${Messages.get("addVisit")}</button>
+            </div>
         </div>
-    </div>
-</form>
+    </form>
 
-<br />
-<b>Previous Visits</b>
-<table class="table table-striped">
-    <tr>
-        <th>Date</th>
-        <th>Description</th>
-    </tr>
-    @if(!visit.isNew())
-        @for(VisitDto v : visits)
+    <br />
+    <b>${Messages.get("previousVisits")}</b>
+    <table class="table table-striped">
+        <tr>
+            <th>${Messages.get("date")}</th>
+            <th>${Messages.get("description")}</th>
+        </tr>
+        @for(VisitDto previous : pet.getVisits())
             <tr>
-                <td>${v.getVisitDate().format(java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd"))}</td>
-                <td>${v.getDescription()}</td>
+                <td>${previous.getVisitDate().toString()}</td>
+                <td>${previous.getDescription()}</td>
             </tr>
         @endfor
-    @endif
-</table>
+    </table>
+`)

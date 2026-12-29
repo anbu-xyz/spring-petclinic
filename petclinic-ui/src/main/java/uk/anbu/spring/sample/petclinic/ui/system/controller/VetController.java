@@ -13,7 +13,9 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
+import org.springframework.web.bind.WebDataBinder;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.InitBinder;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseBody;
@@ -32,8 +34,16 @@ public class VetController {
 
     @GetMapping("/vets.html")
     public String showVetList(@RequestParam(defaultValue = "1") int page, Model model) {
-        Page<VetDto> paginated = findPaginated(page);
+        Page<VetDto> paginated = findPaginated(Math.max(page, 1));
+        if (page < 1 || page > Math.max(paginated.getTotalPages(), 1)) {
+            return "redirect:/vets.html?page=1";
+        }
         return addPaginationModel(page, paginated, model);
+    }
+
+    @InitBinder("vetDto")
+    public void setAllowedFields(WebDataBinder dataBinder) {
+        dataBinder.setAllowedFields("firstName", "lastName", "email", "phone", "licenseNumber", "specialities");
     }
 
     @GetMapping("/registerNewVet.html")
@@ -48,12 +58,13 @@ public class VetController {
         if (result.hasErrors()) {
             logValidationErrors(result);
             prepareFormModel(model);
+            model.addAttribute("bindingResult", result);
             return "vets/registerNewVet";
         }
 
-		var id = facade.registerNewVet(vetDto);
+		facade.registerNewVet(vetDto);
 		redirectAttributes.addFlashAttribute("message", "New Vet Created");
-		return "redirect:/vets/" + id;
+		return "redirect:/vets.html";
 	}
 
     private void prepareFormModel(Model model) {

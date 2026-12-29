@@ -1,6 +1,7 @@
 package uk.anbu.spring.sample.petclinic.dto;
 
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
 import jakarta.validation.constraints.NotNull;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -29,6 +30,7 @@ public class VisitDto {
 	private LocalDate visitDate;
 
 	@NotBlank
+	@Size(max = 255)
 	private String description;
 
 	public boolean isNew() {

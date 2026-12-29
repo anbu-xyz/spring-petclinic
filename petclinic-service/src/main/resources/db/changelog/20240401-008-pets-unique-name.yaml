@@ -1,0 +1,21 @@
+databaseChangeLog:
+  # A pet name is unique per owner, ignoring case. H2 has no expression indexes,
+  # so the column becomes case-insensitive there instead.
+  - changeSet:
+      id: 20240401-008-pets-unique-name-h2
+      author: anbu
+      dbms: h2
+      changes:
+        - sql:
+            sql: ALTER TABLE pets ALTER COLUMN name SET DATA TYPE VARCHAR_IGNORECASE(30)
+        - addUniqueConstraint:
+            tableName: pets
+            columnNames: owner_id, name
+            constraintName: unique_owner_pet_name
+  - changeSet:
+      id: 20240401-008-pets-unique-name-postgres
+      author: anbu
+      dbms: postgresql
+      changes:
+        - sql:
+            sql: CREATE UNIQUE INDEX unique_owner_pet_name ON pets (owner_id, LOWER(name))

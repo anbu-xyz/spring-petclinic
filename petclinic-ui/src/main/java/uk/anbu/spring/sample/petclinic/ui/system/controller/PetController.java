@@ -3,8 +3,10 @@ package uk.anbu.spring.sample.petclinic.ui.system.controller;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Controller;
-import org.springframework.ui.ModelMap;
+import org.springframework.ui.Model;
 import org.springframework.util.StringUtils;
 import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.WebDataBinder;
@@ -14,16 +16,17 @@ import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
-import uk.anbu.spring.sample.petclinic.dto.PetDto;
 import uk.anbu.spring.sample.petclinic.dto.OwnerDto;
+import uk.anbu.spring.sample.petclinic.dto.PetDto;
 import uk.anbu.spring.sample.petclinic.model.Pet;
 import uk.anbu.spring.sample.petclinic.service.PetClinicServiceFacade;
 
-import java.time.LocalDate;
 import java.util.Arrays;
 import java.util.Collection;
-import java.util.Optional;
+import java.util.List;
+import java.util.Locale;
 
 @Controller
 @RequestMapping("/owners/{ownerId:[0-9]+}")
@@ -33,137 +36,144 @@ public class PetController {
 
 	private static final String VIEWS_PETS_CREATE_OR_UPDATE_FORM = "pets/createOrUpdatePetForm";
 
-
 	private final PetClinicServiceFacade facade;
 
-	@ModelAttribute("types")
 	public static Collection<Pet.PetType> populatePetTypes() {
 		return Arrays.stream(Pet.Type.values())
 			.map(Pet.PetType::of)
 			.toList();
 	}
 
-	private void logValidationErrors(org.springframework.validation.BindingResult result) {
-		if (result == null || !result.hasErrors()) {
-			return;
-		}
-		log.warn("Validation failed: totalErrors={}", result.getErrorCount());
-		for (org.springframework.validation.ObjectError error : result.getAllErrors()) {
-			if (error instanceof org.springframework.validation.FieldError) {
-				org.springframework.validation.FieldError fe = (org.springframework.validation.FieldError) error;
-				log.warn("Field error - object='{}' field='{}' rejectedValue='{}' message='{}'",
-					fe.getObjectName(), fe.getField(), fe.getRejectedValue(), fe.getDefaultMessage());
-			} else {
-				log.warn("Object error - object='{}' message='{}'", error.getObjectName(), error.getDefaultMessage());
-			}
-		}
+	@ModelAttribute("types")
+	public List<String> petTypeCodes() {
+		return populatePetTypes().stream().map(Pet.PetType::code).toList();
 	}
 
 	@ModelAttribute("owner")
 	public OwnerDto findOwner(@PathVariable("ownerId") int ownerId) {
-		// Return a DTO so templates expecting OwnerDto don't get OwnerEntity and cause ClassCastException
-		return facade.findOwnerById(ownerId).orElseThrow(() -> new IllegalArgumentException("Owner ID not found: " + ownerId));
+		return facade.findOwnerById(ownerId).orElseThrow(
+			() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Owner ID not found: " + ownerId));
 	}
 
-	@ModelAttribute("pet")
-	public Optional<PetDto> findPet(@PathVariable(name = "petId", required = false) Integer petId) {
+	@ModelAttribute("petForm")
+	public PetDto petForm(@ModelAttribute(name = "owner", binding = false) OwnerDto owner,
+						  @PathVariable(name = "petId", required = false) Integer petId) {
 		if (petId == null) {
-			return Optional.empty();
+			return PetDto.builder().ownerId(owner.getEid()).build();
 		}
-
-		return facade.findPetById(petId);
+		var pet = existingPet(owner, petId);
+		return PetDto.builder()
+			.eid(pet.getEid())
+			.ownerId(owner.getEid())
+			.name(pet.getName())
+			.type(pet.getType())
+			.birthDate(pet.getBirthDate())
+			.build();
 	}
 
 	@InitBinder("owner")
 	public void initOwnerBinder(WebDataBinder dataBinder) {
-		dataBinder.setDisallowedFields("id");
+		dataBinder.setAllowedFields("firstName", "lastName", "address", "city", "telephone");
 	}
 
-	@InitBinder("pet")
+	@InitBinder("petForm")
 	public void initPetBinder(WebDataBinder dataBinder) {
-//		dataBinder.setValidator(new PetValidator()); // TODO: fix this
-	}
-
-	private void prepareFormModel(ModelMap model, boolean isNew) {
-		model.put("isNew", isNew);
-		Object rawTypes = model.get("types");
-		if (rawTypes instanceof Collection<?> col && !col.isEmpty() && col.iterator().next() instanceof Pet.PetType) {
-			var typeStrings = col.stream()
-				.map(t -> ((Pet.PetType) t).code())
-				.toList();
-			model.put("types", typeStrings);
-		}
+		dataBinder.setValidator(new PetValidator());
+		dataBinder.setAllowedFields("name", "birthDate", "type");
 	}
 
 	@GetMapping("/pets/new")
-	public String initCreationForm(OwnerDto owner, ModelMap model) {
-		PetDto pet = new PetDto();
-		pet.setOwnerId(owner.getEid());
-		model.put("pet", pet);
-		prepareFormModel(model, true);
+	public String initCreationForm() {
 		return VIEWS_PETS_CREATE_OR_UPDATE_FORM;
 	}
 
 	@PostMapping("/pets/new")
-	public String processCreationForm(OwnerDto owner, @Valid PetDto petDto, BindingResult result, ModelMap model,
-									  RedirectAttributes redirectAttributes) {
-		var storedPetDetails = facade.getPet(petDto.getOwnerId(), petDto.getName());
-		if (storedPetDetails != null && StringUtils.hasText(storedPetDetails.getName()) && storedPetDetails.isNew()) {
+	public String processCreationForm(@ModelAttribute(name = "owner", binding = false) OwnerDto owner,
+									  @Valid @ModelAttribute("petForm") PetDto petForm, BindingResult result,
+									  Model model, RedirectAttributes redirectAttributes) {
+		if (isNameTaken(owner, petForm.getName())) {
 			result.rejectValue("name", "duplicate", "already exists");
 		}
-
-		LocalDate currentDate = facade.currentDate();
-		if (petDto.getBirthDate() != null && petDto.getBirthDate().isAfter(currentDate)) {
-			result.rejectValue("birthDate", "typeMismatch.birthDate");
-		}
+		validateBirthDate(petForm, result);
 
 		if (result.hasErrors()) {
-			logValidationErrors(result);
-			model.put("pet", petDto);
-			// expose binding result for the template under both a convenient name and the Spring conventional key
-			model.put("bindingResult", result);
-			model.put(org.springframework.validation.BindingResult.MODEL_KEY_PREFIX + "pet", result);
-			prepareFormModel(model, true);
-			return VIEWS_PETS_CREATE_OR_UPDATE_FORM;
+			return redisplayForm(result, model);
 		}
 
-		facade.registerNewPet(petDto);
+		try {
+			facade.registerNewPet(petForm);
+		}
+		catch (DataIntegrityViolationException ex) {
+			rejectDuplicateName(ex, result);
+			return redisplayForm(result, model);
+		}
 		redirectAttributes.addFlashAttribute("message", "New Pet has been Added");
 		return "redirect:/owners/{ownerId}";
 	}
 
 	@GetMapping("/pets/{petId:[0-9]+}/edit")
-	public String initUpdateForm(@PathVariable("petId") int petId, ModelMap model) {
-		var pet = facade.findPetById(petId).orElseThrow();
-		model.put("pet", pet);
-		prepareFormModel(model, false);
+	public String initUpdateForm() {
 		return VIEWS_PETS_CREATE_OR_UPDATE_FORM;
 	}
 
 	@PostMapping("/pets/{petId:[0-9]+}/edit")
-	public String processUpdateForm(@Valid PetDto petDto, @PathVariable("petId") int petId, BindingResult result, ModelMap model,
+	public String processUpdateForm(@ModelAttribute(name = "owner", binding = false) OwnerDto owner,
+									@Valid @ModelAttribute("petForm") PetDto petForm, BindingResult result,
+									@PathVariable("petId") int petId, Model model,
 									RedirectAttributes redirectAttributes) {
-		// Big lesson: Only traditional bean classes can be bound, not records.
-		var pet = facade.findPetById(petId).orElseThrow();
-
-		LocalDate currentDate = LocalDate.now();
-		if (pet.getBirthDate() != null && pet.getBirthDate().isAfter(currentDate)) {
-			result.rejectValue("birthDate", "typeMismatch.birthDate");
+		// only a changed name is checked, so a pet never collides with itself
+		var currentName = existingPet(owner, petId).getName();
+		if (petForm.getName() != null && !petForm.getName().equalsIgnoreCase(currentName)
+			&& isNameTaken(owner, petForm.getName())) {
+			result.rejectValue("name", "duplicate", "already exists");
 		}
+		validateBirthDate(petForm, result);
 
 		if (result.hasErrors()) {
-			logValidationErrors(result);
-			model.put("pet", pet);
-			// expose binding result for the template so field errors can be rendered
-			model.put("bindingResult", result);
-			model.put(org.springframework.validation.BindingResult.MODEL_KEY_PREFIX + "pet", result);
-			prepareFormModel(model, false);
-			return VIEWS_PETS_CREATE_OR_UPDATE_FORM;
+			return redisplayForm(result, model);
 		}
 
-		facade.updatePet(new Pet(petId, petDto.getOwnerId(), petDto.getType(), petDto.getName(), petDto.getBirthDate()));
-
+		try {
+			facade.updatePet(new Pet(petId, owner.getEid(), petForm.getType(), petForm.getName(), petForm.getBirthDate()));
+		}
+		catch (DataIntegrityViolationException ex) {
+			rejectDuplicateName(ex, result);
+			return redisplayForm(result, model);
+		}
 		redirectAttributes.addFlashAttribute("message", "Pet details has been edited");
 		return "redirect:/owners/{ownerId}";
+	}
+
+	private PetDto existingPet(OwnerDto owner, int petId) {
+		return owner.getPets().stream()
+			.filter(pet -> Integer.valueOf(petId).equals(pet.getEid()))
+			.findFirst()
+			.orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Pet ID not found: " + petId));
+	}
+
+	private boolean isNameTaken(OwnerDto owner, String name) {
+		return StringUtils.hasText(name)
+			&& owner.getPets().stream().anyMatch(pet -> name.equalsIgnoreCase(pet.getName()));
+	}
+
+	private void rejectDuplicateName(DataIntegrityViolationException ex, BindingResult result) {
+		var message = ex.getMessage();
+		if (message == null || !message.toLowerCase(Locale.ROOT).contains("unique_owner_pet_name")) {
+			throw ex;
+		}
+		result.rejectValue("name", "duplicate", "already exists");
+	}
+
+	private void validateBirthDate(PetDto petForm, BindingResult result) {
+		if (petForm.getBirthDate() != null && petForm.getBirthDate().isAfter(facade.currentDate())) {
+			result.rejectValue("birthDate", "typeMismatch.birthDate", "invalid date");
+		}
+	}
+
+	private String redisplayForm(BindingResult result, Model model) {
+		result.getFieldErrors().forEach(error -> log.warn("Field error - field='{}' rejectedValue='{}' message='{}'",
+			error.getField(), error.getRejectedValue(), error.getDefaultMessage()));
+		model.addAttribute("bindingResult", result);
+		return VIEWS_PETS_CREATE_OR_UPDATE_FORM;
 	}
 }

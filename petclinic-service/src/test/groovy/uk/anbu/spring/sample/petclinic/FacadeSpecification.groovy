@@ -1,5 +1,7 @@
 package uk.anbu.spring.sample.petclinic
 
+import org.springframework.dao.DataIntegrityViolationException
+import org.springframework.data.domain.PageRequest
 import spock.lang.Shared
 import spock.lang.Specification
 import uk.anbu.spring.sample.petclinic.dto.OwnerDto
@@ -114,5 +116,53 @@ class FacadeSpecification extends Specification {
 
         then:
         CompareUtil.compareObjects(visit, readBack, ["eid", "updateTimestampUtc"])
+    }
+
+    def "Owner search reports the total number of matches across pages"() {
+        given:
+        7.times {
+            facade.registerNewOwner(OwnerDto.builder()
+                    .firstName("first$it")
+                    .lastName("Pager")
+                    .address("1 honey blvd")
+                    .city("angel city")
+                    .telephone("1234567890")
+                    .build())
+        }
+
+        when:
+        def page = facade.findOwnerByLastName("Pager", PageRequest.of(0, 5))
+
+        then:
+        page.content.size() == 5
+        page.totalElements == 7
+        page.totalPages == 2
+    }
+
+    def "Database rejects a second pet with the same name for an owner, ignoring case"() {
+        given:
+        def pet = { String name ->
+            PetDto.builder()
+                    .ownerId(testOwner.eid)
+                    .birthDate(LocalDate.of(2020, 1, 1))
+                    .name(name)
+                    .type(Pet.PetType.of("dog"))
+                    .build()
+        }
+        facade.registerNewPet(pet("Unique"))
+
+        when:
+        facade.registerNewPet(pet("UNIQUE"))
+
+        then:
+        def e = thrown(DataIntegrityViolationException)
+        e.message.toLowerCase().contains("unique_owner_pet_name")
+
+        when: "another pet is renamed to the taken name"
+        def otherId = facade.registerNewPet(pet("Other"))
+        facade.updatePet(new Pet(otherId, testOwner.eid, Pet.PetType.of("dog"), "unique", LocalDate.of(2020, 1, 1)))
+
+        then:
+        thrown(DataIntegrityViolationException)
     }
 }

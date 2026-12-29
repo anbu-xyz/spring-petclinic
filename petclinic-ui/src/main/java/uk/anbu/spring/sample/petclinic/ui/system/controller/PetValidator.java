@@ -7,23 +7,25 @@ import uk.anbu.spring.sample.petclinic.dto.PetDto;
 
 public class PetValidator implements Validator {
 
-    private static final String REQUIRED = "required";
+	private static final String REQUIRED = "required";
 
-    @Override
-    public void validate(Object obj, Errors errors) {
-        PetDto pet = (PetDto) obj;
-        String name = pet.getName();
-        // name validation
-        if (!StringUtils.hasText(name)) {
-        	errors.rejectValue("name", REQUIRED, REQUIRED);
+	private static final int MAX_NAME_LENGTH = 30;
+
+	@Override
+	public void validate(Object obj, Errors errors) {
+		PetDto pet = (PetDto) obj;
+		String name = pet.getName();
+		if (!StringUtils.hasText(name)) {
+			errors.rejectValue("name", REQUIRED, REQUIRED);
+		}
+		else if (name.length() > MAX_NAME_LENGTH) {
+			errors.rejectValue("name", "size", "Name must be no more than 30 characters");
 		}
 
-		// type validation
-		if (pet.getEid() == null && pet.getType() == null) {
+		if (pet.getType() == null) {
 			errors.rejectValue("type", REQUIRED, REQUIRED);
 		}
 
-		// birth date validation
 		if (pet.getBirthDate() == null) {
 			errors.rejectValue("birthDate", REQUIRED, REQUIRED);
 		}
@@ -33,5 +35,4 @@ public class PetValidator implements Validator {
 	public boolean supports(Class<?> clazz) {
 		return PetDto.class.isAssignableFrom(clazz);
 	}
-
 }

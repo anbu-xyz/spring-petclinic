@@ -1,6 +1,8 @@
 package uk.anbu.spring.sample.petclinic.service;
 
 import org.springframework.context.annotation.AnnotationConfigApplicationContext;
+import org.springframework.core.NestedRuntimeException;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import uk.anbu.spring.sample.petclinic.dto.OwnerDto;
@@ -25,6 +27,7 @@ import uk.anbu.spring.sample.petclinic.service.internal.repository.VisitReposito
 import javax.sql.DataSource;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Locale;
 import java.util.Optional;
 import java.util.stream.Collectors;
 
@@ -121,7 +124,7 @@ public class PetClinicServiceFacade {
 			.ownerId(dto.getOwnerId())
 			.updateTimestampUtc(clock().sqlTimestamp())
 			.build();
-		var savedEntity = petClinicContext.getBean(PetRepository.class).save(entity);
+		var savedEntity = savePet(entity);
 		return savedEntity.getEid();
 	}
 
@@ -135,6 +138,23 @@ public class PetClinicServiceFacade {
 			.build();
 		var savedEntity = petClinicContext.getBean(VisitRepository.class).save(entity);
 		return savedEntity.getEid();
+	}
+
+	/**
+	 * Saves a pet, reporting a clash with another of the owner's pet names as a
+	 * {@link DataIntegrityViolationException}. The service's JPA setup does not translate it.
+	 */
+	private PetEntity savePet(PetEntity entity) {
+		try {
+			return petClinicContext.getBean(PetRepository.class).save(entity);
+		}
+		catch (NestedRuntimeException ex) {
+			var cause = ex.getMostSpecificCause().getMessage();
+			if (cause != null && cause.toLowerCase(Locale.ROOT).contains("unique_owner_pet_name")) {
+				throw new DataIntegrityViolationException(cause, ex);
+			}
+			throw ex;
+		}
 	}
 
 	public LocalDate currentDate() {
@@ -181,7 +201,7 @@ public class PetClinicServiceFacade {
 			.type(pet.type().toString())
 			.updateTimestampUtc(clock().sqlTimestamp())
 			.build();
-		petClinicContext.getBean(PetRepository.class).save(updatedPet);
+		savePet(updatedPet);
 	}
 
 	public List<PetDto> findPetsForOwnerId(Integer ownerId) {

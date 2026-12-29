@@ -1,6 +1,7 @@
 package uk.anbu.spring.sample.petclinic.dto;
 
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
 import jakarta.validation.constraints.Pattern;
 import lombok.Builder;
 import lombok.Data;
@@ -14,19 +15,23 @@ public class OwnerDto {
 	private Integer eid;
 
 	@NotBlank
+	@Size(max = 30)
 	private String firstName;
 
 	@NotBlank
+	@Size(max = 30)
 	private String lastName;
 
 	@NotBlank
+	@Size(max = 255)
 	private String address;
 
 	@NotBlank
+	@Size(max = 80)
 	private String city;
 
 	@NotBlank
-	@Pattern(regexp = "\\d{10}", message = "Telephone must be a 10-digit number")
+	@Pattern(regexp = "\\d{10}", message = "{telephone.invalid}")
 	private String telephone;
 
 	@Builder.Default

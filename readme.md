@@ -38,6 +38,17 @@ This as a template for my new startup projects using Spring Boot.
           +----------------------------------------------------+
 ```
 
+## Demo data
+
+Run with the `demo` profile to seed sample owners, pets, vets and visits:
+
+```bash
+mvn clean install -DskipTests
+mvn -pl petclinic-ui spring-boot:run -Dspring-boot.run.profiles=demo
+```
+
+Data is added only when the database has no owners or vets.
+
 ## License
 
 The Spring PetClinic sample application is released under version 2.0 of the [Apache License](https://www.apache.org/licenses/LICENSE-2.0).

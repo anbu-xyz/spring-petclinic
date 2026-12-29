@@ -1,23 +1,27 @@
+@import uk.anbu.spring.sample.petclinic.ui.Messages
+@import org.springframework.validation.BindingResult
+
 @param String label
 @param String name
 @param String type
 @param String value
-@param boolean hasErrors
-@param String errors
+@param BindingResult bindingResult
+@param String min = null
 
-<div class="form-group ${hasErrors ? "has-error" : ""}">
-    <label class="col-sm-2 control-label">${label}</label>
+!{var invalid = bindingResult != null && bindingResult.hasFieldErrors(name);}
+<div class="${invalid ? "form-group has-error" : "form-group"}">
+    <label class="col-sm-2 control-label" for="${name}">${label}</label>
     <div class="col-sm-10">
-        @if(type.equals("text"))
-            <input class="form-control" type="text" name="${name}" value="${value}" />
-        @elseif(type.equals("date"))
-            <input class="form-control" type="date" name="${name}" value="${value}" />
-        @endif
-        @if(!hasErrors)
-            <span class="fa fa-ok form-control-feedback" aria-hidden="true"></span>
-        @else
+        <input class="form-control" type="${type}" id="${name}" name="${name}" value="${value}" min="${min}" />
+        @if(invalid)
             <span class="fa fa-remove form-control-feedback" aria-hidden="true"></span>
-            <span class="help-inline">${errors}</span>
+            <span class="help-inline">
+                @for(var error : bindingResult.getFieldErrors(name))
+                    ${Messages.get(error)}<br>
+                @endfor
+            </span>
+        @else
+            <span class="fa fa-ok form-control-feedback" aria-hidden="true"></span>
         @endif
     </div>
 </div>

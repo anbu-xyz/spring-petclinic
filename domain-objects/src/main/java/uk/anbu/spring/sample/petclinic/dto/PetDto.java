@@ -13,6 +13,10 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 
+/**
+ * Mutability exception (framework): Spring MVC form binding populates this class
+ * through its no-argument or all-argument constructor and setters.
+ */
 @Builder
 @Data
 @NoArgsConstructor

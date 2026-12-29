@@ -12,20 +12,19 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
-import lombok.Data;
 import lombok.EqualsAndHashCode;
+import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.ToString;
 import uk.anbu.spring.sample.petclinic.service.internal.BaseEntity;
 
 import java.sql.Timestamp;
-import java.util.ArrayList;
 import java.util.List;
 
 @Entity
 @Table(name = "owners")
-@EqualsAndHashCode(of = {"id"})
-@Data
+@EqualsAndHashCode(of = {"eid"})
+@Getter
 @Builder
 @AllArgsConstructor
 @NoArgsConstructor
@@ -62,6 +61,12 @@ public class OwnerEntity implements BaseEntity {
 	private String telephone;
 
 	@Transient
-	private List<PetEntity> pets = new ArrayList<>();
+	@Builder.Default
+	private List<PetEntity> pets = List.of();
+
+	/** Replaces the owner's pets, which are loaded separately and not persisted with the owner. */
+	public void attachPets(List<PetEntity> loadedPets) {
+		this.pets = List.copyOf(loadedPets);
+	}
 
 }

@@ -14,16 +14,21 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
-import lombok.Data;
+import lombok.EqualsAndHashCode;
+import lombok.Getter;
 import lombok.NoArgsConstructor;
+import lombok.ToString;
 import uk.anbu.spring.sample.petclinic.service.internal.BaseEntity;
 
 import java.sql.Timestamp;
+import java.util.Collections;
 import java.util.Set;
 
 @Entity
 @Table(name = "vets")
-@Data
+@Getter
+@ToString
+@EqualsAndHashCode
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
@@ -61,6 +66,11 @@ public class VetEntity implements BaseEntity {
 	@CollectionTable(name = "vet_specialties", joinColumns = @JoinColumn(name = "vet_id"))
 	@Column(name="specialty")
 	private Set<String> specialties;
+
+	/** Read-only view; Hibernate maps the field directly. */
+	public Set<String> getSpecialties() {
+		return specialties == null ? Set.of() : Collections.unmodifiableSet(specialties);
+	}
 
     public int getNrOfSpecialties() {
 		throw new IllegalArgumentException("Not implemented");

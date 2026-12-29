@@ -8,21 +8,21 @@ import java.time.LocalTime;
 import java.time.ZoneOffset;
 
 public class ResettableGlobalUtcClock implements GlobalUtcClock {
-	private Clock clock;
+	private final Clock clock;
 
 	public ResettableGlobalUtcClock(Clock clock) {
-		setClock(clock);
+		this.clock = requireUtc(clock);
 	}
 
 	public ResettableGlobalUtcClock(LocalDate date, LocalTime time) {
 		LocalDateTime localDateTime = LocalDateTime.of(date, time);
 		Instant fixedInstant = localDateTime.toInstant(ZoneOffset.UTC);
-		setClock(Clock.fixed(fixedInstant, ZoneOffset.UTC));
+		this.clock = Clock.fixed(fixedInstant, ZoneOffset.UTC);
 	}
 
-	private void setClock(Clock clock) {
+	private static Clock requireUtc(Clock clock) {
 		if ("UTC".equals(clock.getZone().getId()) || "Z".equals(clock.getZone().getId())) {
-			this.clock = clock;
+			return clock;
 		} else {
 			throw new IllegalArgumentException("Cock has to be UTC zone Id. Found " + clock.getZone().getId());
 		}

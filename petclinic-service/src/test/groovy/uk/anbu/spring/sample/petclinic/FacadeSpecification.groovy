@@ -165,4 +165,23 @@ class FacadeSpecification extends Specification {
         then:
         thrown(DataIntegrityViolationException)
     }
+
+    def "Updating a pet persists the new details"() {
+        given:
+        def petId = facade.registerNewPet(PetDto.builder()
+                .ownerId(testOwner.eid)
+                .birthDate(LocalDate.of(2020, 1, 1))
+                .name("Before")
+                .type(Pet.PetType.of("dog"))
+                .build())
+
+        when:
+        facade.updatePet(new Pet(petId, testOwner.eid, Pet.PetType.of("bird"), "After", LocalDate.of(2019, 2, 3)))
+        def readBack = facade.findPetById(petId).get()
+
+        then:
+        readBack.name == "After"
+        readBack.type == Pet.PetType.of("bird")
+        readBack.birthDate == LocalDate.of(2019, 2, 3)
+    }
 }

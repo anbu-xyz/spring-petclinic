@@ -43,7 +43,7 @@ public class PetModel {
 	public Optional<PetEntity> findById(Integer petId) {
 		var visits = visitRepository.findByPetId(petId);
 		var petEntity = petRepository.findById(petId);
-		petEntity.ifPresent(p -> p.setVisits(visits));
+		petEntity.ifPresent(p -> p.attachVisits(visits));
 		return petEntity;
 	}
 }

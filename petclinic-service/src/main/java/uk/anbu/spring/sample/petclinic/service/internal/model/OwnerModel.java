@@ -57,7 +57,7 @@ public class OwnerModel {
 	public Page<OwnerDto> findOwnerByLastName(String lastname, Pageable pageable) {
 		var result = ownerRepository.findByLastName(lastname, pageable);
 		var dtoList = result.getContent().stream()
-			.peek(owner -> owner.setPets(petRepository.findByOwnerId(owner.getEid())))
+			.peek(owner -> owner.attachPets(petRepository.findByOwnerId(owner.getEid())))
 			.map(OwnerModel::toDto)
 			.toList();
 		return new PageImpl<>(dtoList, pageable, result.getTotalElements());
@@ -96,10 +96,10 @@ public class OwnerModel {
 	@Transactional
 	public Optional<OwnerDto> findOwnerById(Integer id) {
 		var owner = ownerRepository.findById(id);
-		owner.ifPresent(ownerEntity -> ownerEntity.setPets(petRepository.findByOwnerId(id)));
+		owner.ifPresent(ownerEntity -> ownerEntity.attachPets(petRepository.findByOwnerId(id)));
 		var pets = owner.map(OwnerEntity::getPets);
 		pets.ifPresent(petEntities ->
-			petEntities.forEach(pet -> pet.setVisits(visitRepository.findByPetId(pet.getEid())))
+			petEntities.forEach(pet -> pet.attachVisits(visitRepository.findByPetId(pet.getEid())))
 		);
 
 		return owner.map(OwnerModel::toDto);

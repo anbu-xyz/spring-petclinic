@@ -9,7 +9,12 @@ import org.springframework.context.i18n.LocaleContextHolder;
  */
 public final class Messages {
 
-	private static MessageSource source;
+	/*
+	 * Mutability exception (infrastructure): JTE templates call these static methods,
+	 * so Spring cannot inject the message source through a constructor. It is
+	 * replaced as a whole and volatile, so request threads see the latest one.
+	 */
+	private static volatile MessageSource source;
 
 	private Messages() {
 	}

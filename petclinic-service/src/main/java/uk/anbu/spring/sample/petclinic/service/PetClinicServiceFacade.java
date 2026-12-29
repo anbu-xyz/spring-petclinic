@@ -194,14 +194,7 @@ public class PetClinicServiceFacade {
 		var entity = petClinicContext.getBean(PetRepository.class)
 			.findById(pet.eid()).orElseThrow();
 
-		var updatedPet = entity.toBuilder()
-			.birthDate(pet.birthDate())
-			.name(pet.name())
-			.ownerId(pet.ownerId())
-			.type(pet.type().toString())
-			.updateTimestampUtc(clock().sqlTimestamp())
-			.build();
-		savePet(updatedPet);
+		savePet(entity.withDetails(pet, clock().sqlTimestamp()));
 	}
 
 	public List<PetDto> findPetsForOwnerId(Integer ownerId) {

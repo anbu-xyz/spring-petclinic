@@ -9,13 +9,11 @@ import jakarta.xml.bind.annotation.XmlRootElement;
 @XmlRootElement
 public class Vets {
 
-    private List<VetEntity> vets;
+    // JAXB fills the list returned by getVetList(), so it has to stay mutable
+    private final List<VetEntity> vets = new ArrayList<>();
 
     @XmlElement
     public List<VetEntity> getVetList() {
-        if (vets == null) {
-            vets = new ArrayList<>();
-        }
         return vets;
     }
 

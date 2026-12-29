@@ -8,6 +8,10 @@ import java.util.Optional;
 @Builder
 public record Vet(Integer vetId, String licenseNumber, String firstName, String lastName, String email,
 				  String phone, List<SpecialtyType> specialty) {
+	public Vet {
+		specialty = specialty == null ? null : List.copyOf(specialty);
+	}
+
 	public enum Type {
 		GENERAL,
 		SURGEON,

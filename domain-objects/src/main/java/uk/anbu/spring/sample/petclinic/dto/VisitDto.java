@@ -12,6 +12,10 @@ import org.springframework.format.annotation.DateTimeFormat;
 
 import java.time.LocalDate;
 
+/**
+ * Mutability exception (framework): Spring MVC form binding populates this class
+ * through its no-argument or all-argument constructor and setters.
+ */
 @Builder
 @Data
 @NoArgsConstructor

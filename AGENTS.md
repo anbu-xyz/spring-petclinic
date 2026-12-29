@@ -122,11 +122,34 @@ Checkstyle failures **block the build** (`failsOnError=true`).
 
 - **DTOs only cross module boundaries.** Controllers receive/return `*Dto`; JPA `*Entity` classes must never be referenced in `petclinic-ui`.
 - **`PetClinicServiceFacade` is the only public API** from `petclinic-service`. Do not call `*Model` or `*Repository` directly from the UI.
-- **Lombok everywhere:** use `@Slf4j` for logging (not manual `LoggerFactory`), `@Builder` on DTOs, `@Data` on entities, `@RequiredArgsConstructor` on Spring components.
+- **Lombok everywhere:** use `@Slf4j` for logging (not manual `LoggerFactory`), `@Builder` on DTOs, `@RequiredArgsConstructor` on Spring components. Existing DTOs and entities use `@Data`; do not add it to new classes unless an exception under *Java Mutability and State Management* applies.
 - **JTE templates** (`*.jte`), not Thymeleaf. Every template parameter must be declared with `@param`. Use `@import` for any class used in the template. Pass `BindingResult` explicitly as a `@param` — Spring does not inject it automatically into JTE templates.
 - **Validation errors:** controllers must add `bindingResult` to the model before returning the form view, and templates must declare `@param BindingResult bindingResult` to render errors.
 - **Log validation errors at `WARN`** level (field name, rejected value, message) in every `if (result.hasErrors())` branch.
 - **`@Builder.Default`** is required for collection fields on Lombok builders (e.g. `List<PetDto> pets`).
+
+### Java Mutability and State Management
+
+Follow these principles when creating or modifying Java classes:
+
+1. **Immutable by default:** All instance variables must be `private final`, initialized through the constructor, unless they represent mutable object state or require a documented framework-specific exception.
+2. **Single state variable:** Classes that require mutable state should encapsulate it in a single instance variable named `state`.
+3. **Immutable state:** The State object should be immutable, preferably implemented as a Java record. State changes must replace the entire State instance rather than mutate individual fields.
+4. **Controlled transitions:** All state modifications must happen through explicit methods that enforce business invariants. Never expose internal mutable state.
+5. **Separation of concerns:** Keep immutable dependencies, configuration, and construction-time data outside the State object. State should contain only information that evolves during the object's lifecycle.
+6. **Thread safety:** Do not assume a single state reference guarantees thread safety. Use appropriate synchronization or atomic operations when concurrent access is possible.
+7. **Persistence compatibility:** For JPA/Hibernate entities, accommodate ORM requirements. Prefer encapsulated state and immutable state transitions where practical, but do not compromise persistence correctness to enforce the convention. Consider `@Embeddable` for persisted state and `@Version` for optimistic locking.
+8. **Exceptions:** Additional mutable instance variables are permitted only when technically justified, such as ORM requirements, infrastructure concerns, or performance-sensitive implementations. Document the reason.
+9. **Testing:** Test state transitions, business invariants, and observable behavior. Ensure state replacement is correctly detected and persisted when applicable.
+10. **Consistency:** Apply these conventions consistently across the repository. Do not introduce unnecessary mutable fields or mutable collections.
+
+**Core principle:** Minimize and centralize mutability. Every object should be immutable by default, with mutable state explicitly encapsulated and all state transitions controlled and predictable.
+
+#### Accepted exceptions in this repository
+
+- **`*Dto` classes** stay mutable (`@Data`) because Spring MVC form binding populates them through setters.
+- **`*Entity` classes** keep non-final fields for JPA. They expose `@Getter` only: add an explicit method (such as `PetEntity.withDetails` or `attachVisits`) instead of a setter.
+- **`Messages`** holds a static `volatile` message source because JTE templates cannot receive it by injection.
 
 ---
 

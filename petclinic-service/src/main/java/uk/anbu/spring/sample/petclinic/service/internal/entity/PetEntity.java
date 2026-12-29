@@ -10,22 +10,22 @@ import jakarta.persistence.Transient;
 import jakarta.validation.constraints.NotNull;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
-import lombok.Data;
 import lombok.EqualsAndHashCode;
+import lombok.Getter;
 import lombok.NoArgsConstructor;
-import lombok.Setter;
+import lombok.ToString;
 import org.springframework.format.annotation.DateTimeFormat;
 import uk.anbu.spring.sample.petclinic.model.Pet;
 import uk.anbu.spring.sample.petclinic.service.internal.BaseEntity;
 
 import java.sql.Timestamp;
 import java.time.LocalDate;
-import java.util.ArrayList;
 import java.util.List;
 
 @Entity
 @Table(name = "pets")
-@Data
+@Getter
+@ToString
 @EqualsAndHashCode(of = "name")
 @Builder(toBuilder = true)
 @NoArgsConstructor
@@ -46,19 +46,31 @@ public class PetEntity implements BaseEntity {
 	@DateTimeFormat(pattern = "yyyy-MM-dd")
 	private LocalDate birthDate;
 
-	@Setter
 	@Column(name = "type")
 	private String type;
-
-	public void setType(Pet.PetType type) {
-		this.type = type.code();
-	}
 
 	@Column(name = "update_timestamp_utc")
 	@NotNull
 	private Timestamp updateTimestampUtc;
 
 	@Transient
-	private List<VisitEntity> visits = new ArrayList<>();
+	@Builder.Default
+	private List<VisitEntity> visits = List.of();
+
+	/** Replaces the pet's visits, which are loaded separately and not persisted with the pet. */
+	public void attachVisits(List<VisitEntity> loadedVisits) {
+		this.visits = List.copyOf(loadedVisits);
+	}
+
+	/** Returns a copy of this pet with the new details, leaving this instance unchanged. */
+	public PetEntity withDetails(Pet details, Timestamp updatedAt) {
+		return toBuilder()
+			.name(details.name())
+			.birthDate(details.birthDate())
+			.ownerId(details.ownerId())
+			.type(details.type().code())
+			.updateTimestampUtc(updatedAt)
+			.build();
+	}
 
 }

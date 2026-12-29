@@ -13,6 +13,10 @@ import uk.anbu.spring.sample.petclinic.model.Vet;
 import java.io.Serializable;
 import java.util.Set;
 
+/**
+ * Mutability exception (framework): Spring MVC form binding populates this class
+ * through its no-argument or all-argument constructor and setters.
+ */
 @Builder
 @Data
 @NoArgsConstructor

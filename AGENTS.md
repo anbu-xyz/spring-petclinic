@@ -10,15 +10,15 @@ A customised Spring PetClinic used as a startup-project template. It is a multi-
 
 | Concern | Technology |
 |---|---|
-| Language | Java 17 |
-| Framework | Spring Boot 3.5 |
-| Templates | JTE 3.1 (`.jte` files, **not** Thymeleaf) |
+| Language | Java 25 |
+| Framework | Spring Boot 4.2 |
+| Templates | JTE 3.3 (`.jte` files, **not** Thymeleaf) |
 | Persistence | Spring Data JPA + Hibernate |
 | DB (default) | H2 (TCP mode, port 4000) |
 | DB (prod) | PostgreSQL (profile `postgres`) |
 | Schema mgmt | Liquibase (run by `PetClinicServiceContext`, **not** Spring auto-config) |
 | Build | Maven (no wrapper; use `mvn`) |
-| Tests | Spock + Groovy (service), JUnit 5 (UI) |
+| Tests | Spock + Groovy (service), JUnit 6 (UI) |
 | CI | Jenkins (`Jenkinsfile` at root) |
 | Lombok | Yes — `@Slf4j`, `@Builder`, `@Data`, `@RequiredArgsConstructor` throughout |
 
@@ -67,7 +67,7 @@ spring-petclinic/
 
 ## 4. Setup and Development Commands
 
-**Prerequisites:** Java 17, Maven, a running H2 TCP server on port 4000.
+**Prerequisites:** JDK 25, Maven, a running H2 TCP server on port 4000.
 
 ```bash
 # Start H2 TCP server (required before running the app)
@@ -156,7 +156,7 @@ Follow these principles when creating or modifying Java classes:
 ## 7. Testing Expectations
 
 - **Service-layer tests** live in `petclinic-service/src/test/groovy/` and are written in **Spock**. Tests use a real in-memory H2 datasource via `DataSourceUtil`. Do not mock the datasource.
-- **UI-layer tests** live in `petclinic-ui/src/test/java/` and use JUnit 5 / `@WebMvcTest`. Many existing tests are `@Disabled` pending fixes — do not re-enable them without verifying they pass.
+- **UI-layer tests** live in `petclinic-ui/src/test/java/` and use JUnit 6 / `@WebMvcTest`. Many existing tests are `@Disabled` pending fixes — do not re-enable them without verifying they pass.
 - New service behaviour → add a Spock `Specification` in `FacadeSpecification.groovy` or a new `*Specification.groovy` file.
 - New controller behaviour → add a `@WebMvcTest` in `petclinic-ui/src/test/java/`.
 - Do not add Spring Boot full-context (`@SpringBootTest`) tests without explicit instruction.

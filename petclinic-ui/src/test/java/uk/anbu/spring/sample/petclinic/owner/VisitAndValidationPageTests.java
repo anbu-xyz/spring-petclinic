@@ -1,13 +1,14 @@
 package uk.anbu.spring.sample.petclinic.owner;
 
 import gg.jte.springframework.boot.autoconfigure.JteAutoConfiguration;
+import gg.jte.springframework.boot.autoconfigure.ServletJteAutoConfiguration;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.autoconfigure.ImportAutoConfiguration;
-import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
-import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.context.ContextConfiguration;
 import org.springframework.test.web.servlet.MockMvc;
 import uk.anbu.spring.sample.petclinic.dto.OwnerDto;
@@ -37,7 +38,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 @WebMvcTest(controllers = {OwnerController.class, VisitController.class})
 @ContextConfiguration(classes = PetClinicApplication.class)
-@ImportAutoConfiguration(JteAutoConfiguration.class)
+@ImportAutoConfiguration({JteAutoConfiguration.class, ServletJteAutoConfiguration.class})
 class VisitAndValidationPageTests {
 
     private static final LocalDate TODAY = LocalDate.of(2024, 6, 1);
@@ -47,7 +48,7 @@ class VisitAndValidationPageTests {
     @Autowired
     private MockMvc mockMvc;
 
-    @MockBean
+    @MockitoBean
     private PetClinicServiceFacade facade;
 
     @BeforeEach

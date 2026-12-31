@@ -1,4 +1,4 @@
-package uk.anbu.spring.sample.petclinic.service.internal.entity;
+package uk.anbu.spring.sample.petclinic.service.visit.internal;
 
 import java.sql.Timestamp;
 import java.time.LocalDate;
@@ -19,7 +19,7 @@ import jakarta.persistence.Id;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Table;
 import jakarta.validation.constraints.NotBlank;
-import uk.anbu.spring.sample.petclinic.service.internal.BaseEntity;
+import uk.anbu.spring.sample.petclinic.service.shared.BaseEntity;
 
 @Entity
 @Table(name = "visits")

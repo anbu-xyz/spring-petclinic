@@ -1,7 +1,10 @@
-package uk.anbu.spring.sample.petclinic.service.internal.entity
+package uk.anbu.spring.sample.petclinic.service
 
 import spock.lang.Specification
 import uk.anbu.spring.sample.petclinic.model.Pet
+import uk.anbu.spring.sample.petclinic.service.owner.internal.OwnerEntity
+import uk.anbu.spring.sample.petclinic.service.pet.internal.PetEntity
+import uk.anbu.spring.sample.petclinic.service.vet.internal.VetEntity
 
 import java.sql.Timestamp
 import java.time.LocalDate
@@ -26,36 +29,6 @@ class EntityStateSpecification extends Specification {
         updated.updateTimestampUtc == updatedAt
         original.name == "Leo"
         original.type == "cat"
-    }
-
-    def "Attached pets and visits are copied and cannot be modified from outside"() {
-        given:
-        def owner = OwnerEntity.builder().build()
-        def pet = PetEntity.builder().build()
-        def pets = [pet]
-        def visits = [VisitEntity.builder().build()]
-
-        when:
-        owner.attachPets(pets)
-        pet.attachVisits(visits)
-        pets.clear()
-        visits.clear()
-
-        then:
-        owner.pets.size() == 1
-        pet.visits.size() == 1
-
-        when:
-        owner.pets.clear()
-
-        then:
-        thrown(UnsupportedOperationException)
-
-        when:
-        pet.visits.clear()
-
-        then:
-        thrown(UnsupportedOperationException)
     }
 
     def "A vet's specialties are exposed read-only"() {

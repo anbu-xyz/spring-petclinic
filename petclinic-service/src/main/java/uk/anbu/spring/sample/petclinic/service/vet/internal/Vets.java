@@ -1,4 +1,4 @@
-package uk.anbu.spring.sample.petclinic.service.internal.entity;
+package uk.anbu.spring.sample.petclinic.service.vet.internal;
 
 import java.util.ArrayList;
 import java.util.List;

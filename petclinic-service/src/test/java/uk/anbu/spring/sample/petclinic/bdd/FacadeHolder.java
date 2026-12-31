@@ -3,7 +3,7 @@ package uk.anbu.spring.sample.petclinic.bdd;
 import uk.anbu.spring.sample.petclinic.lib.ResettableGlobalUtcClock;
 import uk.anbu.spring.sample.petclinic.lib.db.DataSourceWrapper;
 import uk.anbu.spring.sample.petclinic.service.PetClinicServiceFacade;
-import uk.anbu.spring.sample.petclinic.service.internal.PetClinicServiceContext;
+import uk.anbu.spring.sample.petclinic.service.config.PetClinicServiceContext;
 import uk.anbu.spring.sample.petclinic.testutil.DataSourceUtil;
 
 import java.time.LocalDate;

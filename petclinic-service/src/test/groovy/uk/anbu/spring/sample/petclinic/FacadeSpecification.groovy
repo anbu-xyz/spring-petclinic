@@ -13,7 +13,7 @@ import uk.anbu.spring.sample.petclinic.lib.db.DataSourceWrapper
 import uk.anbu.spring.sample.petclinic.model.Pet
 import uk.anbu.spring.sample.petclinic.model.Vet
 import uk.anbu.spring.sample.petclinic.service.PetClinicServiceFacade
-import uk.anbu.spring.sample.petclinic.service.internal.PetClinicServiceContext
+import uk.anbu.spring.sample.petclinic.service.config.PetClinicServiceContext
 import uk.anbu.spring.sample.petclinic.testutil.DataSourceUtil
 
 import java.time.LocalDate
@@ -183,5 +183,36 @@ class FacadeSpecification extends Specification {
         readBack.name == "After"
         readBack.type == Pet.PetType.of("bird")
         readBack.birthDate == LocalDate.of(2019, 2, 3)
+    }
+
+    def "Owners are returned with pets ordered by name, and visits by date when read by id"() {
+        given:
+        def ownerId = facade.registerNewOwner(OwnerDto.builder()
+                .firstName("many").lastName("Assembly").address("1 honey blvd")
+                .city("angel city").telephone("1234567890").build())
+        def newPet = { String name ->
+            facade.registerNewPet(PetDto.builder().ownerId(ownerId).name(name)
+                    .birthDate(LocalDate.of(2020, 1, 1)).type(Pet.PetType.of("dog")).build())
+        }
+        def zed = newPet("zed")
+        newPet("Amy")
+        [LocalDate.of(2020, 6, 1), LocalDate.of(2020, 2, 1)].each {
+            facade.addVisit(VisitDto.builder().petId(zed).vetId(testVet.eid)
+                    .visitDate(it).description("checkup").build())
+        }
+
+        when:
+        def byId = facade.findOwnerById(ownerId).get()
+        def search = facade.findOwnerByLastName("Assembly", PageRequest.of(0, 5))
+
+        then:
+        byId.pets*.name == ["Amy", "zed"]
+        byId.pets[1].visits*.visitDate == [LocalDate.of(2020, 2, 1), LocalDate.of(2020, 6, 1)]
+        search.totalElements == 1
+        search.content[0].pets*.name == ["Amy", "zed"]
+        search.content[0].pets.every { it.visits.isEmpty() }
+        facade.findPetsForOwnerId(ownerId).every { it.visits.isEmpty() }
+        facade.getPet(ownerId, "ZED").eid == zed
+        facade.getPet(ownerId, "nobody") == null
     }
 }

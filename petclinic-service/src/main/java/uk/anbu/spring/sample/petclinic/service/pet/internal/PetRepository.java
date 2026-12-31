@@ -1,10 +1,9 @@
-package uk.anbu.spring.sample.petclinic.service.internal.repository;
+package uk.anbu.spring.sample.petclinic.service.pet.internal;
 
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.CrudRepository;
 import org.springframework.data.repository.query.Param;
 import org.springframework.transaction.annotation.Transactional;
-import uk.anbu.spring.sample.petclinic.service.internal.entity.PetEntity;
 
 import java.util.List;
 

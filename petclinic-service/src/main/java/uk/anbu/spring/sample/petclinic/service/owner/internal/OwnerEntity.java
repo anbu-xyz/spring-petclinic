@@ -1,4 +1,4 @@
-package uk.anbu.spring.sample.petclinic.service.internal.entity;
+package uk.anbu.spring.sample.petclinic.service.owner.internal;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -6,7 +6,6 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
-import jakarta.persistence.Transient;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
@@ -16,10 +15,9 @@ import lombok.EqualsAndHashCode;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.ToString;
-import uk.anbu.spring.sample.petclinic.service.internal.BaseEntity;
+import uk.anbu.spring.sample.petclinic.service.shared.BaseEntity;
 
 import java.sql.Timestamp;
-import java.util.List;
 
 @Entity
 @Table(name = "owners")
@@ -59,14 +57,5 @@ public class OwnerEntity implements BaseEntity {
 	@NotBlank
 	@Pattern(regexp = "\\d{10}", message = "Telephone must be a 10-digit number")
 	private String telephone;
-
-	@Transient
-	@Builder.Default
-	private List<PetEntity> pets = List.of();
-
-	/** Replaces the owner's pets, which are loaded separately and not persisted with the owner. */
-	public void attachPets(List<PetEntity> loadedPets) {
-		this.pets = List.copyOf(loadedPets);
-	}
 
 }

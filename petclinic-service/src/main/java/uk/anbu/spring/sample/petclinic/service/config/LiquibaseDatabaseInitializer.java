@@ -1,4 +1,4 @@
-package uk.anbu.spring.sample.petclinic.service.internal.liquibase;
+package uk.anbu.spring.sample.petclinic.service.config;
 
 import liquibase.Liquibase;
 import liquibase.database.Database;

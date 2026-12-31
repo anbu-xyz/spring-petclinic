@@ -24,10 +24,10 @@ A customised Spring PetClinic used as a startup-project template. It is a multi-
 
 **Layered architecture (top → bottom):**
 ```
-Controller  →  PetClinicServiceFacade  →  *Model  →  *Repository  →  DB
+Controller  →  PetClinicServiceFacade  →  *Service  →  *Repository  →  DB
 ```
 - `petclinic-ui` owns controllers and JTE templates.
-- `petclinic-service` owns the facade, models, entities, repositories, and Liquibase init.
+- `petclinic-service` owns the facade, feature modules (services, entities, repositories), and Liquibase init.
 - `domain-objects` owns DTOs (`*Dto`) and domain value types (`Pet`, `Vet`, `Visit` records/enums).
 - `utils-lib` owns shared utilities (`GlobalUtcClock`, `DataSourceWrapper`, etc.).
 
@@ -44,11 +44,12 @@ spring-petclinic/
 ├── petclinic-service/       # Service layer (Spring context, JPA entities, Liquibase)
 │   └── src/main/java/.../service/
 │       ├── PetClinicServiceFacade.java   # Single public API for the UI layer
-│       └── internal/
-│           ├── entity/      # JPA entities (*Entity) – never cross into petclinic-ui
-│           ├── model/       # Business logic (*Model components)
-│           ├── repository/  # Spring Data repositories
-│           └── liquibase/   # Schema migration runner
+│       ├── owner/           # OwnerService; internal/ holds entity and repository
+│       ├── pet/             # PetService; internal/
+│       ├── visit/           # VisitService; internal/
+│       ├── vet/             # VetService; internal/
+│       ├── shared/          # BaseEntity (open module)
+│       └── config/          # PetClinicServiceContext, Liquibase runner
 ├── petclinic-ui/            # Spring Boot application, controllers, templates
 │   └── src/main/
 │       ├── java/.../ui/system/controller/   # Spring MVC controllers
@@ -121,7 +122,8 @@ Checkstyle failures **block the build** (`failsOnError=true`).
 ## 6. Coding Conventions and Style
 
 - **DTOs only cross module boundaries.** Controllers receive/return `*Dto`; JPA `*Entity` classes must never be referenced in `petclinic-ui`.
-- **`PetClinicServiceFacade` is the only public API** from `petclinic-service`. Do not call `*Model` or `*Repository` directly from the UI.
+- **`PetClinicServiceFacade` is the only public API** from `petclinic-service`. Do not use feature services or repositories from the UI (`ServiceAccessTest` enforces this).
+- **Service feature modules (Spring Modulith):** each of `owner`, `pet`, `visit` and `vet` exposes only its `*Service`; entities and repositories stay in its `internal` package. Allowed dependencies are `owner` → `pet` → `visit`, declared in each `package-info.java`. Entities never cross modules, so pass DTOs. JPQL strings must not name another module's entity, because no architecture test can see it. `ModuleBoundaryTest` enforces the rest.
 - **Lombok everywhere:** use `@Slf4j` for logging (not manual `LoggerFactory`), `@Builder` on DTOs, `@RequiredArgsConstructor` on Spring components. Existing DTOs and entities use `@Data`; do not add it to new classes unless an exception under *Java Mutability and State Management* applies.
 - **JTE templates** (`*.jte`), not Thymeleaf. Every template parameter must be declared with `@param`. Use `@import` for any class used in the template. Pass `BindingResult` explicitly as a `@param` — Spring does not inject it automatically into JTE templates.
 - **Validation errors:** controllers must add `bindingResult` to the model before returning the form view, and templates must declare `@param BindingResult bindingResult` to render errors.

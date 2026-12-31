@@ -1,4 +1,4 @@
-package uk.anbu.spring.sample.petclinic.service.internal.entity;
+package uk.anbu.spring.sample.petclinic.service.vet.internal;
 
 import jakarta.persistence.CollectionTable;
 import jakarta.persistence.Column;
@@ -18,7 +18,7 @@ import lombok.EqualsAndHashCode;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.ToString;
-import uk.anbu.spring.sample.petclinic.service.internal.BaseEntity;
+import uk.anbu.spring.sample.petclinic.service.shared.BaseEntity;
 
 import java.sql.Timestamp;
 import java.util.Collections;

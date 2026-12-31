@@ -19,7 +19,7 @@ A customised Spring PetClinic used as a startup-project template. It is a multi-
 | Schema mgmt | Liquibase (run by `PetClinicServiceContext`, **not** Spring auto-config) |
 | Build | Maven (no wrapper; use `mvn`) |
 | Tests | Spock + Groovy (service), JUnit 6 (UI) |
-| CI | Jenkins (`Jenkinsfile` at root) and GitHub Actions (`.github/workflows/ci.yml`) |
+| CI | GitHub Actions (`.github/workflows/ci.yml`) |
 | Lombok | Yes — `@Slf4j`, `@Builder`, `@Data`, `@RequiredArgsConstructor` throughout |
 
 **Layered architecture (top → bottom):**
